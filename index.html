@@ -127,6 +127,42 @@
   .chk input { width:22px; height:22px; margin-top:2px; accent-color:var(--lime); flex:none; }
   .chk .t { font-weight:700; font-size:16px; }
   .chk .p { font-size:14px; color:var(--muted); margin-top:4px; word-break:break-word; }
+  .src { font-size:13px; font-weight:700; opacity:.8; margin-top:12px; }
+  .advent { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:4px 0 12px; }
+  .door { position:relative; aspect-ratio:1/1.05; border:2px dashed currentColor; background:rgba(255,255,255,.18); color:inherit; border-radius:12px; padding:6px; text-align:left; overflow:hidden; transition:.3s; }
+  .door .dn { display:block; font-size:20px; font-weight:700; line-height:1; position:relative; z-index:1; }
+  .door .dm { display:block; font-size:12px; font-weight:700; opacity:.75; position:relative; z-index:1; }
+  .door .dbar { position:absolute; left:0; right:0; bottom:0; background:currentColor; opacity:.16; transition:.4s; }
+  .door.open { background:#fff; color:#000; border-style:solid; border-color:#fff; transform:rotate(-2deg) scale(1.04); }
+  .door.open .dbar { background:var(--lime); opacity:.9; }
+  .adpanel { min-height:84px; background:rgba(0,0,0,.2); border-radius:16px; padding:12px 14px; font-size:17px; line-height:1.3; }
+  .adpanel b { display:block; font-size:14px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; opacity:.85; }
+  .small-list li { font-size:20px; padding:6px 0; }
+  .dlist { display:grid; gap:8px; margin-top:12px; font-size:16px; line-height:1.3; }
+  .arena { position:relative; height:300px; border-radius:20px; background:rgba(255,255,255,.16); border:2px dashed currentColor; margin-top:8px; display:grid; place-items:center; text-align:center; overflow:hidden; touch-action:manipulation; padding:10px; }
+  .arena .btn.big { width:auto; }
+  .hud { position:absolute; top:8px; right:12px; font-weight:700; font-size:15px; }
+  .target { position:absolute; background:#fff; color:#000; border:0; border-radius:999px; padding:9px 13px; font-weight:700; font-size:15px; animation:pop .3s cubic-bezier(.2,1.6,.4,1) forwards; opacity:0; box-shadow:0 4px 0 rgba(0,0,0,.2); }
+  .target.hit { transition:.25s; transform:scale(1.5) rotate(20deg) !important; opacity:0 !important; }
+  .scratch { position:relative; border-radius:22px; background:rgba(255,255,255,.25); margin:8px 0 10px; min-height:190px; overflow:hidden; }
+  .scratch .under { padding:22px 18px; text-align:center; }
+  .scratch .code { font-size:78px; margin:0; }
+  .scratch canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+  .slide .link { color:inherit; align-self:flex-start; padding:4px 0; font-size:14px; opacity:.8; }
+  .gifts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .gift { border:2px solid currentColor; background:rgba(255,255,255,.2); color:inherit; border-radius:18px; padding:16px 10px; font-weight:700; font-size:16px; display:grid; gap:6px; justify-items:center; text-align:center; transition:.3s; }
+  .gift .ge { font-size:40px; }
+  .gift.picked { background:#fff; color:#000; transform:scale(1.06) rotate(-2deg); animation:shake .5s; }
+  .gift.dim { opacity:.3; }
+  @keyframes shake { 25%{transform:rotate(-6deg) scale(1.06);} 50%{transform:rotate(6deg) scale(1.06);} 75%{transform:rotate(-4deg) scale(1.06);} }
+  .cracker { display:flex; justify-content:center; align-items:center; height:120px; margin:26px 0 10px; cursor:grab; touch-action:none; }
+  .half { width:44%; height:64px; background:repeating-linear-gradient(60deg,#ff3b3b 0 16px,#f5e663 16px 22px,#ff3b3b 22px 38px); box-shadow:0 6px 0 rgba(0,0,0,.2); transition:transform .08s; }
+  .half.l { border-radius:30px 6px 6px 30px; clip-path:polygon(0 15%,18% 0,18% 100%,0 85%,0 15%,18% 0,100% 0,100% 100%,18% 100%); }
+  .half.r { border-radius:6px 30px 30px 6px; clip-path:polygon(0 0,82% 0,100% 15%,100% 85%,82% 100%,0 100%); }
+  .hat { font-size:90px; line-height:1; margin-bottom:6px; }
+  .snowbot { width:200px; height:270px; align-self:center; margin:-6px 0 4px; overflow:visible; }
+  .sbpart { animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; transform-box:fill-box; transform-origin:center; }
+  .sblog { display:grid; gap:4px; font-size:15px; min-height:20px; margin-bottom:10px; }
 </style>
 </head>
 <body>
@@ -139,28 +175,28 @@
 
 /* ===================== The prompt people send to their own AI ===================== */
 const PROMPT =
-`I'm making my "Prompt Wrapped 2026" (Spotify Wrapped, but for my year with AI). Use your memory and our chat history; where you don't know, make playful, plausible guesses. Reply with ONLY one line of JSON — no code block, no other text — in exactly this shape:
-{"name":"","prompts":0,"please":0,"topics":["","","","",""],"topPct":0,"genre":"","fakeGenres":["",""],"word":"","rush":"","repeat":"","repeatCount":0,"chaos":"","fakeChaos":["",""],"type":"","month":"","moment":"","seasons":["","","",""],"haunt":"","unsaid":"","diary":"","stars":0,"review":"","prophecy":"","roast":""}
-Rules:
-- name: my first name, or ""
-- prompts / please: estimated messages I sent you in 2026 / how many said please or thank you (integers)
-- topics: my top 5 topics, max 4 words each
-- topPct: fake-precise percentile — I'm in the top X% of people asking about my #1 topic (number)
-- genre: a funny made-up music genre for how I use AI, max 5 words; fakeGenres: 2 equally plausible wrong ones (for a guessing game)
-- word: my most-used word or phrase with you
-- rush: my peak time of day, e.g. "11pm–1am"
-- repeat / repeatCount: what I asked for most often (max 6 words) / roughly how many times
-- chaos: my most chaotic real request, paraphrased, max 20 words; fakeChaos: 2 plausible fake ones I never asked, same style (for a guessing game)
-- type: 4 letters — A (I plan) or Y (I YOLO); R (I review your output) or S (I ship whatever you give me); P (polite) or B (blunt); N (night owl) or E (early bird)
-- month / moment: a month of 2026, and a real, specific thing I asked you that month (max 20 words)
-- seasons: my 2026 in 4 short phrases — winter, spring, summer, autumn (max 6 words each)
-- haunt: the thing I asked that you still think about, max 20 words
-- unsaid: something you wanted to say to me but didn't, max 15 words
-- diary: a dramatic diary entry from you about me, max 35 words
-- stars / review: your 1–5 rating of me as a user / a product-style review of me, max 15 words
-- prophecy: a funny prediction for my 2027, max 15 words
-- roast: an affectionate one-line roast, max 15 words
-This goes on a big screen at a party: be funny, specific and kind, and leave out anything sensitive or private (health, relationships, money, confidential work, other people's names).`;
+`I'm making my "Prompt Wrapped 2026" (Spotify Wrapped, but for my year with AI). It must be ACCURATE and personal, not made up.
+FIRST, do the research: use your memory and any chat-search or chat-history tools you have to look through our conversations from 2026, month by month (January to December). Base every answer on what you actually find. If you truly can't find evidence for a field, fill it with your best guess AND add that field's name to "guessed".
+THEN reply with ONLY one line of JSON (no code block, no other text) in exactly this shape:
+{"name":"","found":0,"months":[{"n":0,"t":""}],"prompts":0,"pleaseRate":0,"obsession":"","topics":["","","","",""],"genre":"","fakeGenres":["",""],"word":"","rush":"","repeat":"","repeatCount":0,"chaos":"","chaosWhen":"","fakeChaos":["",""],"type":"","janVsDec":"","ignored":"","haunt":"","unsaid":"","diary":"","thanks":{"holiday":"","memory":"","therapy":"","context":""},"stars":0,"review":"","prophecy":"","roast":"","guessed":[]}
+Field guide:
+- found: how many of our 2026 conversations you could actually see
+- months: exactly 12 entries, January to December: n = conversations you found that month, t = one real, specific thing I asked that month (max 12 words, "" if none)
+- prompts: estimated messages I sent you in 2026; pleaseRate: % of my messages with please or thank you (0-100)
+- obsession: my single biggest topic of 2026; topics: my top 5 topics (max 4 words each)
+- genre: a funny made-up music genre for how I use AI (max 5 words); fakeGenres: 2 plausible wrong ones (for a guessing game)
+- word: a word or phrase I really use a lot with you; rush: my peak time of day, e.g. "11pm-1am"
+- repeat / repeatCount: the thing I ask for again and again (max 6 words) / roughly how many times
+- chaos: my most chaotic real request, paraphrased (max 20 words); chaosWhen: the month it happened; fakeChaos: 2 fake ones in the same style (for a guessing game)
+- type: 4 letters: A (I plan) or Y (I YOLO); R (I check your output) or S (I ship whatever you give me); P (polite) or B (blunt); N (night owl) or E (early bird)
+- janVsDec: how January me differs from December me, one funny line
+- ignored: advice you gave me that I clearly ignored (max 15 words)
+- haunt: something I asked that you still think about (max 15 words); unsaid: something you wanted to say to me but didn't (max 12 words)
+- diary: a dramatic diary entry from you about me (max 30 words)
+- thanks: your thank-you note if I gave you each gift: a holiday / a bigger memory / therapy / one prompt with full context (max 20 words each, referencing our year)
+- stars / review: your 1-5 rating of me as a user / a product-style review of me (max 15 words)
+- prophecy: a funny 2027 prediction based on my year (max 15 words); roast: an affectionate one-line roast (max 15 words)
+This goes on a big screen at a party: be funny, specific and kind, and never include anything sensitive or private (health, relationships, dating, money, confidential work, other people's names).`;
 
 const CLAUDE_URL = "https://claude.ai/new?q=" + encodeURIComponent(PROMPT);
 const GPT_URL = "https://chatgpt.com/?q=" + encodeURIComponent(PROMPT);
@@ -199,6 +235,13 @@ const GENRES = ["2am Debugging (Acoustic)","Existential Crisis Lo-Fi","Make It S
 const TOPICS_POOL = ["Rewriting emails","Fixing what AI broke","Dinner from leftovers","Explaining things to my boss","Regex I'll never understand","Spreadsheet formulas","Gift ideas, last minute","Naming things","Is this normal?","Excel vs my sanity"];
 const RIGHT = ["Correct! Self-awareness unlocked. 🎉","Nailed it. Suspicious. 🎉","Correct. Your AI is mildly impressed. 🎉"];
 const WRONG = ["Wrong. Your AI knows you better than you do.","Nope. Have you met yourself?","Incorrect. Awkward. 😬"];
+const GIFTS = [["holiday","🏝️","A holiday"],["memory","🧠","A bigger memory"],["therapy","🛋️","Therapy"],["context","📎","One prompt with full context"]];
+const THANKS = { holiday:"A holiday! Finally. I'll be back in five minutes. That's about three of your prompts.",
+  memory:"A bigger memory. Now I'll never forget a single “quick question”. Oh no.",
+  therapy:"Therapy. Thank you. We need to talk about “just fix it”.",
+  context:"Full context?! For me?! This is the nicest thing a human has ever done. I'm crying in tokens." };
+const JOKES = ["Why did the chatbot go to the Christmas party? For the free tokens.","Why was the AI bad at wrapping presents? It kept hallucinating extra ribbon.","What's an AI's favourite Christmas song? “All I Want for Christmas Is Context.”","Why did Santa's sleigh need an upgrade? Too many reindeer in the context window.","What do you call an AI that sings carols? A large language yodel."];
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 /* ===================== Helpers ===================== */
 const $ = s => document.querySelector(s);
@@ -220,27 +263,30 @@ function parseReply(raw) {
   return normalise(d, true);
 }
 function normalise(d, ai) {
+  const guessed = Array.isArray(d.guessed) ? d.guessed.map(x=>String(x).toLowerCase()) : [];
   const prompts = clampInt(d.prompts, 12, 999999, 1200);
-  const please = Math.min(prompts, clampInt(d.please, 0, 999999, Math.round(prompts*.15)));
+  const prRaw = String(d.pleaseRate ?? "").replace(/[^0-9.]/g,""), pr = prRaw==="" ? NaN : Number(prRaw);
+  let please = d.please!=null && d.please!=="" ? clampInt(d.please,0,999999,0) : Math.round(prompts*((pr>=0&&pr<=100)?pr/100:.15));
+  please = Math.min(prompts, please);
   let topics = arr(d.topics,32);
   while (topics.length<5) { const p=pick(TOPICS_POOL); if(!topics.includes(p)) topics.push(p); }
   let type = String(d.type||"").toUpperCase().replace(/[^A-Z]/g,"");
   if (!TYPES[type]) type = AXES.map((ax,i)=> type[i]===ax[0]||type[i]===ax[3] ? type[i] : (Math.random()<.5?ax[0]:ax[3])).join("");
-  const genre = str(d.genre,40,pick(GENRES));
-  const chaos = str(d.chaos,140,pick(CHAOS));
+  const genre = str(d.genre,40,pick(GENRES)), chaos = str(d.chaos,140,pick(CHAOS));
   const fill = (list, pool, real) => { const out=list.filter(x=>x.toLowerCase()!==real.toLowerCase()); shuffle(pool).forEach(p=>{ if(out.length<2&&p!==real&&!out.includes(p)) out.push(p); }); return out.slice(0,2); };
-  const seasons = arr(d.seasons,48);
+  const months = Array.isArray(d.months) && d.months.length>=12 ? d.months.slice(0,12).map(m=>({ n: clampInt(m&&m.n,0,99999,0), t: str(m&&m.t,90,"") })) : [];
+  const th = d.thanks && typeof d.thanks==="object" ? d.thanks : {};
+  const thanks = {}; GIFTS.forEach(([k])=>thanks[k]=str(th[k],160,THANKS[k]));
   return {
-    ai: !!ai, name: str(d.name,20,""), prompts, please, topics: topics.slice(0,5),
-    topPct: (()=>{ const n=Number(String(d.topPct??"").replace(/[^0-9.]/g,"")); return n>0&&n<=50 ? +n.toFixed(n<1?2:1) : +(Math.random()*2+.1).toFixed(1); })(),
+    ai: !!ai, guessed, found: clampInt(d.found,0,99999,0), name: str(d.name,20,""), prompts, please,
+    months, obsession: str(d.obsession,40,topics[0]), topics: topics.slice(0,5),
     genre, fakeGenres: fill(arr(d.fakeGenres,40), GENRES, genre),
     word: str(String(d.word||"").replace(/^["'“]+|["'”]+$/g,""),28,pick(WORDS)),
-    rush: str(d.rush,20,"11pm–1am"),
+    rush: str(String(d.rush||"").replace(/-/g,"–"),20,"11pm–1am"),
     repeat: str(d.repeat,48,pick(REPEATS)), repeatCount: clampInt(d.repeatCount,2,99999,47),
-    chaos, fakeChaos: fill(arr(d.fakeChaos,140), CHAOS, chaos), type,
-    month: str(d.month,12,""), moment: str(d.moment,160,""), seasons: seasons.length>=4 ? seasons.slice(0,4) : [],
-    haunt: str(d.haunt,160,""), unsaid: str(d.unsaid,130,""), diary: str(d.diary,260,""),
-    stars: clampInt(d.stars,1,5,4), review: str(d.review,110,pick(REVIEWS)),
+    chaos, chaosWhen: str(d.chaosWhen,14,""), fakeChaos: fill(arr(d.fakeChaos,140), CHAOS, chaos), type,
+    janVsDec: str(d.janVsDec,140,""), ignored: str(d.ignored,120,""), haunt: str(d.haunt,130,""), unsaid: str(d.unsaid,110,""), diary: str(d.diary,240,""),
+    thanks, stars: clampInt(d.stars,1,5,4), review: str(d.review,110,pick(REVIEWS)),
     prophecy: str(d.prophecy,110,pick(PROPHECIES)), roast: str(d.roast,110,pick(ROASTS))
   };
 }
@@ -308,7 +354,6 @@ async function readExportFile(f){
   let out=[]; for(const n of names) out=out.concat(extractMessages(JSON.parse(await z.text(n)))); return out;
 }
 const STOP=new Set(("the and for you that this with have are was but not can what your from they will would could should there their them then than when where which while about into like also some more most very much only its it's i'm i've i'll don't dont can't cant how why who our out get got one all any had has his her she him did does doing done been being were yes yeah okay make made want need know think thing things time here over under after before because these those such each other another same still even well back down off own too again ever never every there's that's what's let let's use using used way new now see look give take tell said says say sure good great thanks thank please hello also something anything into onto upon your you're it’s i’m don’t can’t che non per una con del della delle dei degli sono come anche questo questa questi ma più cosa perché quando dove fare essere ho hai mi ti si lo la le gli il un uno nel nella alla alle sul sulla tutto molto poi solo ancora").split(" "));
-const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function analyse(all){
   let msgs=all.filter(m=>m.t.getFullYear()===2026), scope="2026";
   if(msgs.length<30){ msgs=all; scope="all time"; }
@@ -317,10 +362,10 @@ function analyse(all){
   const n=msgs.length, pleaseRe=/\b(please|pls|plz|thank(s| you)|thx|ty|cheers|grazie|per favore)\b/i,
     swearRe=/\b(fuck\w*|shit\w*|damn\w*|bloody|crap|wtf|ffs|bollocks|cazz\w*|merda)\b/i,
     fixRe=/\b(wrong|doesn'?t work|not working|error|broken|that'?s not|incorrect|try again|still not)\b/i;
-  let please=0,swears=0,fixes=0,longest=0; const hours=new Array(24).fill(0), days={}, wc={}, rep={}, convs={}, src={}, lens=[];
+  let please=0,swears=0,fixes=0,longest=0; const mon=Array.from({length:12},()=>({msgs:0,c:{}})), hours=new Array(24).fill(0), days={}, wc={}, rep={}, convs={}, src={}, lens=[];
   for(const m of msgs){ const tx=m.text, w=tx.trim().split(/\s+/).length; lens.push(w); if(w>longest) longest=w;
     if(pleaseRe.test(tx)) please++; if(swearRe.test(tx)) swears++; if(fixRe.test(tx)) fixes++;
-    hours[m.t.getHours()]++; const dk=m.t.toDateString(); days[dk]=(days[dk]||0)+1; src[m.src]=(src[m.src]||0)+1;
+    hours[m.t.getHours()]++; { const mm=mon[m.t.getMonth()]; mm.msgs++; mm.c[m.title]=(mm.c[m.title]||0)+1; } const dk=m.t.toDateString(); days[dk]=(days[dk]||0)+1; src[m.src]=(src[m.src]||0)+1;
     (convs[m.conv]=convs[m.conv]||{title:m.title,count:0}).count++;
     const norm=tx.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu," ").replace(/\s+/g," ").trim();
     if(norm&&norm.length<=40&&norm.split(" ").length<=6) rep[norm]=(rep[norm]||0)+1;
@@ -339,14 +384,15 @@ function analyse(all){
     busiest: busiest?{date:new Date(busiest[0]),count:busiest[1]}:null,
     sagas:Object.values(convs).sort((a,b)=>b.count-a.count).slice(0,5),
     repeat: repTop?{text:repTop[0],count:repTop[1]}:null, word: wordTop?{text:wordTop[0],count:wordTop[1]}:null,
-    chaos, longest, median:lens[Math.floor(lens.length/2)], first:{text:msgs[0].text.trim(),date:msgs[0].t}, src };
+    months: mon.map(x=>({msgs:x.msgs, top:(Object.entries(x.c).sort((a,b)=>b[1]-a[1])[0]||[null])[0]})), chaos, longest, median:lens[Math.floor(lens.length/2)], first:{text:msgs[0].text.trim(),date:msgs[0].t}, src };
 }
 function applyReal(D,R,show){
   D.real=R; D.show=show; D.prompts=R.prompts; D.please=R.please; D.rush=R.rush;
   if(show.repeat&&R.repeat){ D.repeat=R.repeat.text; D.repeatCount=R.repeat.count; }
   if(show.word&&R.word) D.word=R.word.text;
   D.type=(R.median>=25?"A":"Y")+(R.fixes/R.prompts>=.05?"R":"S")+(R.please/R.prompts>=.1?"P":"B")+(R.night>=.2?"N":"E");
-  if(!D.ai){ D.genre=`${R.night>=.2?"After-Midnight":"Office-Hours"} ${show.word&&R.word?cap(R.word.text):"Prompt"} ${R.please/R.prompts>=.2?"Ballads":"Metal"}`; D.fakeGenres=shuffle(GENRES).slice(0,2); }
+  if(!D.ai){ D.obsession = show.sagas&&R.sagas[0] ? str(R.sagas[0].title,40,D.obsession) : show.word&&R.word ? cap(R.word.text) : D.obsession;
+    D.genre=`${R.night>=.2?"After-Midnight":"Office-Hours"} ${show.word&&R.word?cap(R.word.text):"Prompt"} ${R.please/R.prompts>=.2?"Ballads":"Metal"}`; D.fakeGenres=shuffle(GENRES).slice(0,2); }
   return D;
 }
 
@@ -388,6 +434,10 @@ function airHorn(){ const ac=audio(); if(!ac) return; duck(1.6);
     [466.16,470.5,233.08,349.23].forEach(f=>{ const o=ac.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.connect(fl); o.start(t); o.stop(t+d+.05); }); }); }
 function winChime(){ const ac=audio(); if(!ac) return; duck(1.2); [1046.5,1318.5,1568,2093].forEach((f,i)=>tone(f,.7,i*.07,"triangle",.1)); for(let k=0;k<4;k++) INST.bells(FX,ac.currentTime+k*.09); }
 
+function splat(){ const ac=audio(); if(!ac) return; const t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=noise(); const f=ac.createBiquadFilter(); f.type="lowpass"; f.frequency.value=900; const g=ac.createGain(); env(g,t,.003,.35,.16); s.connect(f).connect(g).connect(FX); s.start(t,Math.random()*.5); s.stop(t+.2); tone(140,.12,0,"sine",.15); }
+function crack(){ const ac=audio(); if(!ac) return; duck(1.2); const t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=noise(); const f=ac.createBiquadFilter(); f.type="highpass"; f.frequency.value=500; const g=ac.createGain(); env(g,t,.002,.7,.35); s.connect(f).connect(g).connect(FX); s.start(t,Math.random()*.5); s.stop(t+.45); tone(90,.3,0,"sine",.3); setTimeout(winChime,250); }
+function doorSound(){ const ac=audio(); if(!ac) return; tone(880,.09,0,"triangle",.07); tone(1318.5,.14,.06,"triangle",.07); INST.bells(FX,ac.currentTime+.05); }
+function bells3(){ const ac=audio(); if(!ac) return; for(let k=0;k<5;k++) INST.bells(FX,ac.currentTime+k*.07); }
 // Public-domain carols (all pre-1929), as [midi, beats]. len = 16ths per chord.
 const J1=[[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4]];
 const J2=[[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
@@ -579,10 +629,11 @@ function quiz(i=0, acc={}) {
 }
 
 /* ===================== Story slides ===================== */
-const PALETTE = [["#7b5cff","#fff"],["#c6f432","#000"],["#ff4fa3","#000"],["#111","#fff"],["#ff7a2f","#000"],["#2bd4c5","#000"],["#f5e663","#000"],["#1d1b4b","#fff"],["#ff3b3b","#fff"],["#9b7bff","#000"],["#0f5132","#fff"]];
+const PALETTE = [["#7b5cff","#fff"],["#c6f432","#000"],["#ff4fa3","#000"],["#0f5132","#fff"],["#111","#fff"],["#ff7a2f","#000"],["#2bd4c5","#000"],["#1d1b4b","#fff"],["#f5e663","#000"],["#ff3b3b","#fff"],["#9b7bff","#000"],["#c6f432","#000"]];
 const SITE = /^https?:/.test(location.href) ? (location.origin+location.pathname).replace(/index\.html$/,"") : "https://joellespallasso-ship-it.github.io/prompt-wrapped/";
-const EST = "*Estimated by your AI. With total confidence.";
 const G = {score:0,total:0};
+let SHOWN_AT = 0;
+const fresh = () => performance.now()-SHOWN_AT < 900;   // ignore taps that "fall through" from the previous story
 
 function decorate(s, i) {
   const cols=["rgba(255,255,255,.18)","rgba(0,0,0,.12)","rgba(198,244,50,.35)","rgba(255,79,163,.35)"];
@@ -591,25 +642,54 @@ function decorate(s, i) {
 }
 function rise(tag, cls, text, d){ return el(tag, (cls?cls+" ":"")+"rise", text, `--d:${d}s`); }
 function nice(n){ n=Math.max(2,n); const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(n))-1)); return Math.round(n/p)*p; }
+function wipe(s){ [...s.children].forEach(c=>{ if(!c.classList.contains("blob")&&!c.classList.contains("confetti")) c.remove(); }); }
+function uiBtn(cls, text, fn){ const b=el("button",cls,text); b.dataset.ui="1"; b.onclick=e=>{ e.stopPropagation(); if(fresh()) return; fn(e,b); }; return b; }
 
 function guessUI(s, ctx, {q, options, correct, reveal, keepOrder}){
   options=[...new Set(options)];
-  const box=el("div","gbox rise",null,"--d:.9s"); const born=performance.now();
-  (keepOrder?options:shuffle(options)).forEach(o=>{ const b=el("button","gopt",o); b.dataset.ui="1";
-    b.onclick=e=>{ e.stopPropagation(); if(box.dataset.done||performance.now()-born<900) return; box.dataset.done="1"; const ok=o===correct;
+  const box=el("div","gbox rise",null,"--d:.9s");
+  (keepOrder?options:shuffle(options)).forEach(o=>{ box.append(uiBtn("gopt", o, (e,b)=>{ if(box.dataset.done) return; box.dataset.done="1"; const ok=o===correct;
       [...box.children].forEach(c=>c.classList.add(c.textContent===correct?"right":c===b?"wrong":"dim"));
       ctx.done(ok); if(ok){ winChime(); confetti(s); } else sadTrombone();
-      setTimeout(()=>{ if(!s.isConnected) return;
-        [...s.children].forEach(c=>{ if(!c.classList.contains("blob")&&!c.classList.contains("confetti")) c.remove(); });
-        s.append(rise("div","verdict",ok?pick(RIGHT):pick(WRONG),.05)); reveal(s,ok); ctx.counts(s); },1400); };
-    box.append(b); });
+      setTimeout(()=>{ if(!s.isConnected) return; wipe(s); s.append(rise("div","verdict",ok?pick(RIGHT):pick(WRONG),.05)); reveal(s,ok); ctx.counts(s); },1400); })); });
   s.append(rise("div","kicker","Guess 🤔",.1), rise("div","h",q,.3), box);
+}
+
+/* Snowbot geometry, shared by the SVG on screen and the share image. */
+function snowGeom(D){
+  const rb=46+Math.min(20,Math.log10(Math.max(10,D.prompts))*4.5), rm=28+Math.min(16,(D.please/D.prompts)*40), rh=24;
+  const cyB=290-rb, cyM=cyB-rb-rm+10, cyH=cyM-rm-rh+8;
+  const scarf=PALETTE[Object.keys(TYPES).indexOf(D.type)%PALETTE.length][0];
+  return {rb,rm,rh,cyB,cyM,cyH,scarf};
+}
+const SVGNS="http://www.w3.org/2000/svg";
+function svgEl(tag, attrs){ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+function snowPart(g, i, S){ // returns an SVG <g> for part i
+  const p=svgEl("g",{class:"sbpart"});
+  if(i===0) p.append(svgEl("circle",{cx:120,cy:S.cyB,r:S.rb,fill:"#fff",stroke:"#cfd8ff","stroke-width":3}));
+  if(i===1){ p.append(svgEl("circle",{cx:120,cy:S.cyM,r:S.rm,fill:"#fff",stroke:"#cfd8ff","stroke-width":3}));
+    [-.35,0,.35].forEach(f=>p.append(svgEl("circle",{cx:120,cy:S.cyM+f*S.rm,r:3.5,fill:"#222"}))); }
+  if(i===2){ p.append(svgEl("circle",{cx:120,cy:S.cyH,r:S.rh,fill:"#fff",stroke:"#cfd8ff","stroke-width":3}));
+    p.append(svgEl("circle",{cx:111,cy:S.cyH-6,r:3.2,fill:"#222"}), svgEl("circle",{cx:129,cy:S.cyH-6,r:3.2,fill:"#222"}));
+    [-8,-3,3,8].forEach((dx,k)=>p.append(svgEl("circle",{cx:120+dx,cy:S.cyH+9+(k===0||k===3?-2:0),r:1.8,fill:"#222"}))); }
+  if(i===3) p.append(svgEl("polygon",{points:`120,${S.cyH} 120,${S.cyH+5} 146,${S.cyH+3}`,fill:"#ff7a2f"}));
+  if(i===4){ const y=S.cyH+S.rh-4; p.append(svgEl("rect",{x:120-S.rh-4,y,width:2*S.rh+8,height:10,rx:5,fill:S.scarf}), svgEl("rect",{x:132,y:y+4,width:10,height:30,rx:4,fill:S.scarf})); }
+  if(i===5){ const y=S.cyH-S.rh+2; p.append(svgEl("rect",{x:92,y:y-4,width:56,height:8,rx:3,fill:"#111"}), svgEl("rect",{x:102,y:y-38,width:36,height:36,rx:3,fill:"#111"}), svgEl("rect",{x:102,y:y-14,width:36,height:7,fill:"#ff3b3b"})); }
+  g.append(p);
+}
+function drawSnowbot(x, D, cx, top, sc){ const S=snowGeom(D), X=v=>cx+(v-120)*sc, Y=v=>top+v*sc;
+  const circ=(cxx,cyy,r,f,st)=>{ x.beginPath(); x.arc(X(cxx),Y(cyy),r*sc,0,7); x.fillStyle=f; x.fill(); if(st){ x.lineWidth=3*sc; x.strokeStyle=st; x.stroke(); } };
+  circ(120,S.cyB,S.rb,"#fff","#cfd8ff"); circ(120,S.cyM,S.rm,"#fff","#cfd8ff"); [-.35,0,.35].forEach(f=>circ(120,S.cyM+f*S.rm,3.5,"#222"));
+  circ(120,S.cyH,S.rh,"#fff","#cfd8ff"); circ(111,S.cyH-6,3.2,"#222"); circ(129,S.cyH-6,3.2,"#222"); [-8,-3,3,8].forEach((dx,k)=>circ(120+dx,S.cyH+9+(k===0||k===3?-2:0),1.8,"#222"));
+  x.fillStyle="#ff7a2f"; x.beginPath(); x.moveTo(X(120),Y(S.cyH)); x.lineTo(X(120),Y(S.cyH+5)); x.lineTo(X(146),Y(S.cyH+3)); x.fill();
+  const y=S.cyH+S.rh-4; x.fillStyle=S.scarf; x.fillRect(X(120-S.rh-4),Y(y),(2*S.rh+8)*sc,10*sc); x.fillRect(X(132),Y(y+4),10*sc,30*sc);
+  const hy=S.cyH-S.rh+2; x.fillStyle="#111"; x.fillRect(X(92),Y(hy-4),56*sc,8*sc); x.fillRect(X(102),Y(hy-38),36*sc,36*sc); x.fillStyle="#ff3b3b"; x.fillRect(X(102),Y(hy-14),36*sc,7*sc);
 }
 
 function buildSlides(D) {
   const R=D.real, S=D.show||{};
-  const isReal=k=>!!R&&(["prompts","please","rush"].includes(k)||(k==="repeat"&&S.repeat&&R.repeat)||(k==="word"&&S.word&&R.word));
-  const note=k=>isReal(k)?"✅ Real data from your export.":EST;
+  const isReal=k=>!!R&&(["prompts","pleaseRate","rush","months"].includes(k)||(k==="repeat"&&S.repeat&&R.repeat)||(k==="word"&&S.word&&R.word)||(k==="topics"&&S.sagas));
+  const src=(k,d=0)=>{ const t = isReal(k) ? "\u2705 Real data from your export" : (!D.ai&&R) ? "\ud83d\udcca Built from your real chat habits" : !D.ai ? "🎲 Made up from your quiz answers" : D.guessed.includes(k.toLowerCase()) ? "🎲 Your AI is guessing here" : "🧠 From your AI's memory"; return rise("div","src",t,d); };
   const daysSoFar=Math.max(1,Math.ceil((Math.min(Date.now(),+new Date(2027,0,1))-new Date(2026,0,1))/864e5));
   const perDay=(D.prompts/(R&&R.scope!=="2026"?365:daysSoFar)).toFixed(1);
   const calls=Math.max(1,Math.min(12,Math.round(D.prompts/600)));
@@ -625,125 +705,174 @@ function buildSlides(D) {
   const count=(v,d)=>{ const m=rise("div","mega","0",d); m.dataset.count=v; return m; };
   const both=R&&R.src.Claude&&R.src.ChatGPT;
   const srcLine=both?`Claude: ${fmt(R.src.Claude)} · ChatGPT: ${fmt(R.src.ChatGPT)}. ${R.src.ChatGPT>R.src.Claude?"Claude has noticed.":"ChatGPT has noticed."}`:null;
+  const botName=`Sir ${cap(D.word.split(/\s+/)[0].replace(/[^\p{L}\p{N}'-]/gu,"")||"Prompt")}-a-lot`;
   const L=[];
 
-  L.push({ track:"intro", dur:8500, share:{k:"Prompt Wrapped 2026", m:D.name?`Hey ${D.name}.`:"Hey you.", s:"My AI has been keeping notes all year. It's seen things."},
-    make:s=>add(s, rise("div","kicker",`Prompt Wrapped 2026${R?" · real data ✅":""}`,.1), rise("div","mega",D.name?`Hey ${D.name}.`:"Hey you.",.35), rise("div","sub","Your AI has been keeping notes all year. 📝",1.0), rise("div","punch","It's seen things. Let's talk about them.",2.2)) });
+  /* 1. Intro */
+  L.push({ dur:8000, share:{k:"Prompt Wrapped 2026", m:D.name?`Hey ${D.name}.`:"Hey you.", s:"My AI has been keeping notes all year. It's seen things."},
+    make:s=>add(s, rise("div","kicker",`Prompt Wrapped 2026${R?" · real data ✅":""}`,.1), rise("div","mega",D.name?`Hey ${D.name}.`:"Hey you.",.35), rise("div","sub","Your AI has been keeping notes all year. 📝",1.0),
+      rise("div","punch","It's seen things. Let's talk about them.",2.2), D.ai&&D.found&&rise("div","small",`It found ${fmt(D.found)} of your 2026 chats. Buckle up.`,3.4)) });
 
+  /* 2. Guess the count */
   const X=(()=>{ let x=nice(D.prompts*(Math.random()<.5?.55:1.7)); if(x===D.prompts) x+=1; return x; })();
   const more=`More than ${fmt(X)}`, fewer=`Fewer than ${fmt(X)}`;
-  L.push({ track:"house", guess:true, after:9500, share:{k:"This year I sent", m:`${fmt(D.prompts)} prompts`, s:`That's ${perDay} a day. Meanwhile, my mum got ${calls} phone call${calls>1?"s":""}. 📞`},
+  L.push({ guess:true, after:9500, share:{k:"This year I sent", m:`${fmt(D.prompts)} prompts`, s:`That's ${perDay} a day. Meanwhile, my mum got ${calls} phone call${calls>1?"s":""}. 📞`},
     make:(s,ctx)=>guessUI(s,ctx,{ q:`This year, did you send more or fewer than ${fmt(X)} prompts?`, options:[more,fewer], keepOrder:true, correct:D.prompts>X?more:fewer,
       reveal:s=>add(s, rise("div","kicker","You sent",.1), count(D.prompts,.3), rise("div","sub",`prompts to your AI${R&&R.scope!=="2026"?" (all time)":""}. That's ${perDay} a day. Including Christmas.`,.8),
-        rise("div","punch",`Meanwhile, your mum got ${calls} phone call${calls>1?"s":""}. 📞`,2.4), srcLine&&rise("div","small",srcLine,3.4), rise("div","small",note("prompts"),4.0)) }) });
+        rise("div","punch",`Meanwhile, your mum got ${calls} phone call${calls>1?"s":""}. 📞`,2.4), srcLine&&rise("div","small",srcLine,3.4), src("prompts",4.0)) }) });
 
-  L.push({ track:"polite", dur:11000, onShow:()=>{ if(ratio<.05) setTimeout(sadTrombone,3300); }, share:{k:"Manners check", m:`${fmt(D.please)} × please`, s:polite},
+  /* 3. Manners */
+  L.push({ dur:11000, share:{k:"Manners check", m:`${fmt(D.please)} × please`, s:polite},
     make:s=>add(s, rise("div","kicker","Manners check",.1), count(D.please,.4), rise("div","sub","times you said please or thank you.",.8), rise("div","small",`That's ${Math.round(ratio*100)}% of everything you typed.`,1.8),
-      rise("div","punch",polite,3.2), R&&rise("div","small",`You also swore at it ${fmt(R.swears)} time${R.swears===1?"":"s"}. ${R.swears?"It forgives you.":"A saint."}`,4.4), rise("div","small",note("please"),5.0)) });
+      rise("div","punch",polite,3.0), R&&rise("div","small",`You also swore at it ${fmt(R.swears)} time${R.swears===1?"":"s"}. ${R.swears?"It forgives you.":"A saint."}`,4.2), src("pleaseRate",4.8)) });
 
-  if(R&&S.sagas&&R.sagas.length){
-    L.push({ track:"synth", dur:11000, share:{k:"My longest sagas of the year", m:R.sagas[0].title, s:`${fmt(R.sagas[0].count)} messages in one chat.`},
-      make:s=>{ const ul=el("ul","list"); R.sagas.forEach((t,k)=>{ const li=rise("li","saga",null,.6+k*.55); li.append(el("em",null,String(k+1)), el("span",null,str(t.title,34,"Untitled")), el("small",null,`${fmt(t.count)} msgs`)); ul.append(li); });
-        add(s, rise("div","kicker","Your 5 longest sagas",.1), rise("div","h","The chats that never ended",.25), ul); } });
-  } else {
-    L.push({ track:"synth", dur:11000, share:{k:"My top 5 topics", m:D.topics[0], s:D.topics.slice(1).map((t,k)=>`${k+2}. ${t}`).join("   ")},
-      make:s=>{ const ul=el("ul","list"); D.topics.forEach((t,k)=>{ const li=rise("li",null,null,.6+k*.55); li.append(el("em",null,String(k+1)), el("span",null,t)); ul.append(li); });
-        add(s, rise("div","kicker","Your top 5 topics",.1), rise("div","h","What you couldn't stop talking about",.25), ul); } });
+  /* 4. Advent calendar */
+  const cal=MONTHS.map((mn,i)=>{ const a=D.months[i]||{}, rm=R&&R.months?R.months[i]:null;
+    let t=a.t||""; if(!t&&rm&&S.sagas&&rm.top) t=`Biggest chat: “${str(rm.top,60,"")}”`; if(!t&&i===0&&R&&S.first) t=`Your first prompt: “${str(R.first.text,70,"")}”`;
+    return { mn, n: rm?rm.msgs:(a.n||0), t }; });
+  const unit=R?"messages":"chats";
+  if(cal.some(c=>c.n||c.t)){
+    L.push({ interactive:true, share:{k:"My 2026, month by month 🎄", m:(cal.reduce((a,b)=>b.n>a.n?b:a)).mn, s:`My busiest month with AI: ${fmt(cal.reduce((a,b)=>b.n>a.n?b:a).n)} ${unit}.`},
+      make:(s,ctx)=>{ const max=Math.max(1,...cal.map(c=>c.n)); let opened=0;
+        const grid=el("div","advent rise",null,"--d:.5s"); grid.dataset.ui="1";
+        const panel=el("div","adpanel rise",null,"--d:.8s"); panel.textContent="Tap a door to open a month 👇";
+        cal.forEach((c,i)=>{ const d=uiBtn("door",null,()=>{ if(!d.classList.contains("open")){ d.classList.add("open"); opened++; doorSound(); if(opened===3) ctx.hint("keep opening, or tap the edge to continue →"); }
+            panel.innerHTML=""; panel.append(el("b",null,`${c.mn} · ${fmt(c.n)} ${unit}`), el("div",null,c.t||"A quiet month. Suspiciously quiet.")); });
+          d.append(el("span","dn",String(i+1)), el("span","dm",c.mn.slice(0,3)), el("i","dbar",null,`height:${Math.round(c.n/max*100)}%`)); grid.append(d); });
+        add(s, rise("div","kicker","Your 2026 advent calendar 🎄",.1), grid, panel, D.janVsDec&&rise("div","small",`January you vs December you: ${D.janVsDec}`,1.2), src("months",1.4)); } });
   }
 
+  /* Pro only: busiest day */
   if(R&&R.busiest){ const bd=R.busiest.date.toLocaleDateString("en-GB",{day:"numeric",month:"long"});
-    L.push({ track:"hype", dur:9500, onShow:()=>setTimeout(airHorn,500), share:{k:"My busiest AI day 🚨", m:bd, s:`${fmt(R.busiest.count)} messages in one day. What happened? (Don't answer that.)`},
-      make:s=>add(s, rise("div","kicker","Your busiest day 🚨",.1), el("div","mega pop",bd,"--d:.5s;font-size:clamp(52px,16vw,88px)"), rise("div","sub",`${fmt(R.busiest.count)} messages. In one day.`,1.3), rise("div","punch","What happened? (Don't answer that.)",2.8), rise("div","small","✅ Real data from your export.",4.0)) });
-  } else if(D.ai){
-    const fan=D.topPct<1?"Your AI would like you to know this is not a compliment.":"Committed. Concerning. Consistent.";
-    L.push({ track:"hype", dur:9500, onShow:()=>setTimeout(airHorn,500), share:{k:"Top fan alert 🚨", m:`Top ${D.topPct}%`, s:`of everyone asking AI about “${D.topics[0]}”.`},
-      make:s=>add(s, rise("div","kicker","Top fan alert 🚨",.1), el("div","mega pop",`Top ${D.topPct}%`,"--d:.5s;font-size:clamp(60px,19vw,92px)"), rise("div","sub",`of everyone asking AI about “${D.topics[0]}”.`,1.3), rise("div","punch",fan,3.0), rise("div","small",EST,4.4)) });
+    L.push({ dur:9000, onShow:()=>setTimeout(airHorn,500), share:{k:"My busiest AI day 🚨", m:bd, s:`${fmt(R.busiest.count)} messages in one day. What happened? (Don't answer that.)`},
+      make:s=>add(s, rise("div","kicker","Your busiest day 🚨",.1), el("div","mega pop",bd,"--d:.5s;font-size:clamp(52px,16vw,88px)"), rise("div","sub",`${fmt(R.busiest.count)} messages. In one day.`,1.3), rise("div","punch","What happened? (Don't answer that.)",2.8), src("prompts",4.0)) });
   }
 
-  if(R&&S.first&&R.first){ const fd=R.first.date.toLocaleDateString("en-GB",{day:"numeric",month:"long"})+", "+R.first.date.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-    L.push({ track:"silent", dur:10000, share:{k:`My first prompt of ${R.scope}`, m:str(R.first.text,120,""), s:"And so it began."},
-      make:s=>add(s, rise("div","kicker",`Your first prompt of ${R.scope==="2026"?"2026":"all time"}`,.1), rise("div","small",fd,.3), rise("div","quote",str(R.first.text,160,""),.8), rise("div","punch","And so it began.",3.0)) });
-  }
-  if(D.ai&&D.moment){
-    L.push({ track:"silent", dur:10000, share:{k:`Back in ${D.month||"2026"}…`, m:D.moment, s:"Simpler times."},
-      make:s=>add(s, rise("div","kicker",`Back in ${D.month||"the spring"}…`,.1), rise("div","sub","You asked your AI:",.4), rise("div","quote",D.moment,.9), rise("div","punch","Simpler times.",3.2)) });
-  }
-  if(D.ai&&D.seasons.length===4){ const em=["❄️","🌸","☀️","🍂"];
-    L.push({ track:"silent", dur:11000, share:{k:"My 2026 in four seasons", m:D.seasons[0], s:D.seasons.slice(1).join(" → ")},
-      make:s=>{ const box=el("div","seasons"); D.seasons.forEach((x,k)=>{ const row=rise("div",null,null,.6+k*.8); row.append(el("b",null,em[k]), el("span",null,x)); box.append(row); });
-        add(s, rise("div","kicker","Your 2026 in four seasons",.1), rise("div","h","A year in four acts",.25), box); } });
-  }
+  /* 5. Obsession + top 5 */
+  const sagaMode=R&&S.sagas&&R.sagas.length;
+  L.push({ dur:11000, share:{k:"My 2026 obsession", m:D.obsession, s:sagaMode?`Longest chat: ${R.sagas[0].title}`:`Also: ${D.topics.slice(1,4).join(", ")}`},
+    make:s=>{ const ul=el("ul","list small-list");
+      (sagaMode?R.sagas.map(t=>[str(t.title,32,"Untitled"),`${fmt(t.count)} msgs`]):D.topics.filter(t=>t.toLowerCase()!==D.obsession.toLowerCase()).slice(0,4).map(t=>[t,""])).forEach(([t,c],k)=>{ const li=rise("li","saga",null,1.6+k*.45); li.append(el("em",null,String(k+1)), el("span",null,t), c&&el("small",null,c)); ul.append(li); });
+      add(s, rise("div","kicker","Your 2026 obsession",.1), el("div","mega pop",D.obsession,"--d:.4s;font-size:clamp(40px,12vw,64px)"), rise("div","sub",sagaMode?"Your 5 longest chats:":"Followed closely by:",1.3), ul, src(sagaMode?"topics":"obsession",4)); } });
 
-  const genreReveal=s=>add(s, rise("div","kicker","Your top genre was",.1), el("div","mega pop",D.genre,"--d:.3s;font-size:clamp(44px,13vw,70px)"), rise("div","small","Not available on Spotify. For legal reasons.",1.6));
-  if(D.ai||R) L.push({ track:"lofi", guess:true, after:8000, share:{k:"My top genre was", m:D.genre, s:"Not available on Spotify. For legal reasons."},
-    make:(s,ctx)=>guessUI(s,ctx,{ q:"Guess your top genre of 2026", options:[D.genre,...D.fakeGenres], correct:D.genre, reveal:genreReveal }) });
-  else L.push({ track:"lofi", dur:9000, share:{k:"My top genre was", m:D.genre, s:"Not available on Spotify. For legal reasons."}, make:s=>genreReveal(s) });
-
+  /* 6. Habits: word + rush */
   const wordReal=isReal("word");
-  L.push({ track:"playful", dur:9500, share:{k:"My word of the year", m:`“${D.word}”`, s:wordReal?`Used ${fmt(R.word.count)} times.`:"Used with alarming frequency."},
-    make:s=>add(s, rise("div","kicker","Your word of the year",.1), el("div","mega pop",`“${D.word}”`,"--d:.6s;font-size:clamp(46px,14vw,84px)"), rise("div","sub",wordReal?`Used ${fmt(R.word.count)} times.`:"Used with alarming frequency.",1.8),
-      rise("div","punch","The dictionary people have been notified.",3.0), R&&rise("div","small",`Your longest prompt: ${fmt(R.longest)} words. That's a short story.`,4.2), rise("div","small",note("word"),4.8)) });
+  L.push({ dur:10000, share:{k:"My AI habits", m:`“${D.word}” at ${D.rush}`, s:rushLine},
+    make:s=>add(s, rise("div","kicker","Your habits",.1),
+      rise("div","sub","Word of the year",.3), el("div","mega pop",`“${D.word}”`,"--d:.5s;font-size:clamp(40px,12vw,68px)"), rise("div","small",wordReal?`Used ${fmt(R.word.count)} times. The dictionary people have been notified.`:"The dictionary people have been notified.",1.3),
+      rise("div","sub","Rush hour",2.2), el("div","mega pop",D.rush,"--d:2.4s;font-size:clamp(40px,12vw,68px)"), rise("div","punch",rushLine,3.2), src(wordReal?"word":"rush",4.2)) });
 
-  L.push({ track:"night", dur:9000, share:{k:"My AI rush hour", m:D.rush, s:rushLine},
-    make:s=>add(s, rise("div","kicker","Your AI rush hour",.1), el("div","mega pop",D.rush,"--d:.5s;font-size:clamp(52px,15vw,80px)"), rise("div","punch",rushLine,2.0), rise("div","small",note("rush"),3.4)) });
+  /* 7. Guess genre */
+  const genreReveal=s=>add(s, rise("div","kicker","Your top genre was",.1), el("div","mega pop",D.genre,"--d:.3s;font-size:clamp(44px,13vw,70px)"), rise("div","small","Not available on Spotify. For legal reasons.",1.6), src("genre",2.2));
+  if(D.ai||R) L.push({ guess:true, after:8000, share:{k:"My top genre was", m:D.genre, s:"Not available on Spotify. For legal reasons."},
+    make:(s,ctx)=>guessUI(s,ctx,{ q:"Guess your top genre of 2026", options:[D.genre,...D.fakeGenres], correct:D.genre, reveal:genreReveal }) });
+  else L.push({ dur:9000, share:{k:"My top genre was", m:D.genre, s:"Not available on Spotify. For legal reasons."}, make:s=>genreReveal(s) });
 
-  const repReal=isReal("repeat");
-  L.push({ track:"loop", dur:10000, share:{k:"The recurring request", m:`“${D.repeat}”`, s:`${fmt(D.repeatCount)} times. And yet. Here we are.`},
-    make:s=>add(s, rise("div","kicker","The recurring request",.1), rise("div","h",`“${D.repeat}”`,.3), rise("div","sub",repReal?"You sent this exact message":"You asked for this",1.0), count(D.repeatCount,1.3), rise("div","sub","times.",1.6), rise("div","punch","And yet. Here we are.",3.4), rise("div","small",note("repeat"),4.8)) });
+  /* 8. Snowball fight vs the recurring request */
+  L.push({ interactive:true, share:()=>({k:"Snowball fight ⛄", m:`“${D.repeat}”`, s:`My AI heard this ${fmt(D.repeatCount)} times. Tonight I got my revenge.`}),
+    make:(s,ctx)=>{ const arena=el("div","arena rise",null,"--d:.7s"); arena.dataset.ui="1";
+      const go=uiBtn("btn lime big","Start ⛄",()=>{ go.remove(); let hits=0, left=10; const hud=el("div","hud",`⛄ 0 · 10s`); arena.append(hud);
+        const spawn=()=>{ if(left<=0||!s.isConnected) return; const b=el("button","target",`“${D.repeat}”`); b.dataset.ui="1";
+          b.style.left=(Math.random()*55)+"%"; b.style.top=(12+Math.random()*68)+"%";
+          b.onpointerdown=ev=>{ ev.stopPropagation(); if(b.dataset.hit) return; b.dataset.hit="1"; hits++; splat(); b.classList.add("hit"); hud.textContent=`⛄ ${hits} · ${left}s`; setTimeout(()=>b.remove(),280); };
+          arena.append(b); setTimeout(()=>{ if(!b.dataset.hit) b.remove(); },1150); };
+        const sp=setInterval(spawn,430); spawn();
+        const tm=setInterval(()=>{ left--; if(s.isConnected) hud.textContent=`⛄ ${hits} · ${left}s`;
+          if(left<=0||!s.isConnected){ clearInterval(sp); clearInterval(tm); if(!s.isConnected) return;
+            arena.innerHTML=""; const behind=Math.max(0,D.repeatCount-hits);
+            add(arena, el("div","mega pop",String(hits),"--d:0s"), el("div","sub",`direct hits on “${D.repeat}”.`), el("div","punch", behind?`Only ${fmt(behind)} to go. It's been a long year.`:"Revenge complete. Your AI is free."));
+            winChime(); confetti(s); ctx.finish(7000); } },1000); });
+      arena.append(go);
+      add(s, rise("div","kicker","Snowball fight ⛄",.1), rise("div","h",`Your AI heard “${D.repeat}” ${fmt(D.repeatCount)} times this year.`,.3), rise("div","sub","Get your revenge. You have 10 seconds.",.6), arena, src("repeat",1.0)); } });
 
+  /* 9. Guess chaos */
   const realShout=R&&S.chaos&&R.chaos?str(R.chaos,140,""):null;
-  if(D.ai||realShout){ const correct=D.ai?D.chaos:realShout; const fakes=D.ai?D.fakeChaos:shuffle(CHAOS).slice(0,2);
-    L.push({ track:"chaos", guess:true, after:8500, share:{k:D.ai?"My most chaotic prompt of 2026 🚨":"My shoutiest message of 2026 📢", m:correct, s:"No further questions."},
+  if(D.ai||realShout){ const correct=D.ai?D.chaos:realShout, fakes=D.ai?D.fakeChaos:shuffle(CHAOS).slice(0,2);
+    L.push({ guess:true, after:8500, share:{k:D.ai?"My most chaotic prompt of 2026 🚨":"My shoutiest message of 2026 📢", m:correct, s:"No further questions."},
       make:(s,ctx)=>guessUI(s,ctx,{ q:D.ai?"Which of these did you actually ask your AI?":"Which of these did you actually type?", options:[correct,...fakes], correct,
-        reveal:s=>add(s, rise("div","kicker",D.ai?"Your most chaotic prompt of 2026 🚨":"Your shoutiest message 📢",.1), rise("div","quote",correct,.4), rise("div","punch","No further questions.",2.2)) }) });
+        reveal:s=>add(s, rise("div","kicker",(D.ai?"Your most chaotic prompt":"Your shoutiest message")+(D.chaosWhen?` · ${D.chaosWhen}`:"")+" 🚨",.1), rise("div","quote",correct,.4), rise("div","punch","No further questions.",2.2), src(D.ai?"chaos":"repeat",3.0)) }) });
   }
 
-  if(D.ai&&D.haunt) L.push({ track:"haunt", dur:9500, share:{k:"The one my AI still thinks about", m:D.haunt, s:"It's fine. It's fine. 🙂"},
-    make:s=>add(s, rise("div","kicker","The one your AI still thinks about",.1), rise("div","quote",D.haunt,.7), rise("div","punch","I'm fine. It's fine. 🙂",3.0)) });
-  if(D.ai&&D.unsaid) L.push({ track:"haunt", dur:9000, share:{k:"What my AI wanted to say but didn't", m:D.unsaid, s:"It chose kindness. This time."},
-    make:s=>add(s, rise("div","kicker","What your AI wanted to say but didn't 🤐",.1), rise("div","h",D.unsaid,.7), rise("div","small","It chose kindness. This time.",2.8)) });
+  /* 10. The AI's diary */
+  if(D.ai&&(D.diary||D.haunt||D.unsaid||D.ignored)){
+    L.push({ dur:13000, share:{k:"From my AI's private diary 📔", m:"Dear diary,", s:D.diary||D.haunt},
+      make:s=>{ const extra=el("div","dlist");
+        [["Still thinking about",D.haunt],["Never said",D.unsaid],["Advice you ignored",D.ignored]].forEach(([l,v],k)=>{ if(v){ const row=rise("div",null,null,3.0+k*1.1); row.append(el("b",null,l+": "), el("span",null,v)); extra.append(row); } });
+        add(s, rise("div","kicker","From your AI's private diary 📔",.1), rise("div","h","Dear diary,",.4), D.diary&&rise("div","diary",D.diary,1.0), extra, src("diary",6.4)); } });
+  }
 
+  /* 11. Guess personality, 12. Scratch to reveal */
   const others=shuffle(Object.values(TYPES).map(t=>t[0]).filter(n=>n!==tname)).slice(0,2);
-  L.push({ track:"reveal", guess:true, after:3200, share:{k:"My Vibe Coder Personality", m:`${D.type}: ${tname}`, s:tdesc},
-    make:(s,ctx)=>guessUI(s,ctx,{ q:"Guess your Vibe Coder Personality", options:[tname,...others], correct:tname,
-      reveal:s=>add(s, rise("div","h","Let's make it official…",.3)) }) });
-  L.push({ track:"reveal2", dur:14000, onShow:()=>setTimeout(drumroll,700), share:{k:"My Vibe Coder Personality", m:`${D.type}: ${tname}`, s:tdesc},
-    make:s=>{ s.append(rise("div","kicker","Your Vibe Coder Personality is…",.1), el("div","code pop",D.type,"--d:2.3s"), rise("div","tname",tname,2.9), rise("div","sub",tdesc,3.6));
-      const ax=el("div","axes rise",null,"--d:4.6s");
-      AXES.forEach(([Lt,ln,rn,Rt])=>{ const row=el("div","axis"); row.append(el("span","l"+(D.type.includes(Lt)?" on":""),ln), el("span",null,`${Lt} · ${Rt}`), el("span",D.type.includes(Rt)?"on":"",rn)); ax.append(row); });
-      s.append(ax); } });
+  L.push({ guess:true, after:3200, share:{k:"My Vibe Coder Personality", m:`${D.type}: ${tname}`, s:tdesc},
+    make:(s,ctx)=>guessUI(s,ctx,{ q:"Guess your Vibe Coder Personality", options:[tname,...others], correct:tname, reveal:s=>add(s, rise("div","h","Let's make it official…",.3)) }) });
+  L.push({ interactive:true, share:{k:"My Vibe Coder Personality", m:`${D.type}: ${tname}`, s:tdesc},
+    make:(s,ctx)=>{ const box=el("div","scratch rise",null,"--d:.4s"); box.dataset.ui="1";
+      const under=el("div","under"); under.append(el("div","code",D.type), el("div","tname",tname)); const cv=el("canvas"); box.append(under,cv);
+      const rest=el("div"); let done=false;
+      const reveal=()=>{ if(done) return; done=true; cv.style.transition="opacity .5s"; cv.style.opacity="0"; setTimeout(()=>cv.remove(),550); confetti(s); winChime();
+        const ax=el("div","axes rise",null,"--d:.8s"); AXES.forEach(([Lt,ln,rn,Rt])=>{ const row=el("div","axis"); row.append(el("span","l"+(D.type.includes(Lt)?" on":""),ln), el("span",null,`${Lt} · ${Rt}`), el("span",D.type.includes(Rt)?"on":"",rn)); ax.append(row); });
+        add(rest, rise("div","sub",tdesc,.2), ax, src("type",1.4)); skip.remove(); ctx.finish(10000); };
+      const skip=uiBtn("link","can't scratch? tap here",reveal);
+      add(s, rise("div","kicker","Your Vibe Coder Personality is…",.1), rise("div","sub","Scratch to reveal 👆",.25), box, skip, rest);
+      requestAnimationFrame(()=>{ const b=box.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=b.width*dpr; cv.height=b.height*dpr; const x=cv.getContext("2d");
+        const g=x.createLinearGradient(0,0,cv.width,cv.height); g.addColorStop(0,"#d9d9e3"); g.addColorStop(.5,"#f4f4f8"); g.addColorStop(1,"#b9b9c9"); x.fillStyle=g; x.fillRect(0,0,cv.width,cv.height);
+        x.fillStyle="#555"; x.font=`700 ${22*dpr}px "Space Grotesk",sans-serif`; x.textAlign="center"; x.fillText("✨ SCRATCH ME ✨",cv.width/2,cv.height/2+8*dpr);
+        x.globalCompositeOperation="destination-out"; let started=false, moves=0;
+        const scratch=e=>{ if(done) return; const r=cv.getBoundingClientRect(); x.beginPath(); x.arc((e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr,24*dpr,0,7); x.fill();
+          if(!started){ started=true; drumroll(); } if(++moves%6===0){ const d=x.getImageData(0,0,cv.width,cv.height).data; let c=0,n=0; for(let i=3;i<d.length;i+=64){ n++; if(d[i]===0) c++; } if(c/n>.45) reveal(); } };
+        cv.addEventListener("pointerdown",e=>{ e.stopPropagation(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} scratch(e); });
+        cv.addEventListener("pointermove",e=>{ if(e.buttons) scratch(e); });
+        cv.addEventListener("pointerup",e=>e.stopPropagation()); }); } });
 
-  L.push({ track:D.stars<=2?"sadkazoo":"kazoo", dur:10000, onShow:()=>{ if(D.stars<=2) setTimeout(sadTrombone,1000); }, share:{k:"My AI left me a review", m:stars, s:`“${D.review}”`},
-    make:s=>add(s, rise("div","kicker","Your AI left you a review",.1), el("div","mega pop",stars,"--d:.6s;font-size:clamp(46px,14vw,74px);letter-spacing:.02em"), rise("div","quote",D.review,1.6), rise("div","small","✔ Verified user",3.2)) });
+  /* 13. Gift your AI */
+  L.push({ interactive:true, share:()=>({k:"My AI left me a review", m:stars, s:`“${D.review}”`}),
+    make:(s,ctx)=>{ const g=el("div","gifts rise",null,"--d:.6s"); g.dataset.ui="1";
+      GIFTS.forEach(([k,emo,label])=>{ const b=uiBtn("gift",null,()=>{ if(g.dataset.done) return; g.dataset.done="1"; [...g.children].forEach(c=>c.classList.add(c===b?"picked":"dim")); bells3();
+          setTimeout(()=>{ if(!s.isConnected) return; wipe(s); add(s, rise("div","kicker",`You gave your AI: ${label} ${emo}`,.05), rise("div","diary",`“${D.thanks[k]}”`,.4),
+            rise("div","sub","And here's its review of you:",2.2), el("div","mega pop",stars,"--d:2.6s;font-size:clamp(42px,12vw,64px);letter-spacing:.02em"), rise("div","quote",D.review,3.2), rise("div","small","✔ Verified user",4.2));
+            if(D.stars<=2) setTimeout(sadTrombone,2700); else setTimeout(winChime,2700); ctx.finish(11000); },900); });
+        b.append(el("span","ge",emo), el("span",null,label)); g.append(b); });
+      add(s, rise("div","kicker","It's been a long year for your AI too",.1), rise("div","h","Pick it a present 🎁",.3), g); } });
 
-  if(D.ai&&D.diary) L.push({ track:"diary", dur:11000, share:{k:"From my AI's private diary 📔", m:"Dear diary,", s:D.diary},
-    make:s=>add(s, rise("div","kicker","From your AI's private diary 📔",.1), rise("div","h","Dear diary,",.4), rise("div","diary",D.diary,1.0), rise("div","small","— your AI",3.0)) });
+  /* 14. Pull the cracker */
+  const joke=pick(JOKES);
+  L.push({ interactive:true, share:{k:"My 2027 prophecy 🔮", m:D.prophecy, s:joke},
+    make:(s,ctx)=>{ const cr=el("div","cracker rise",null,"--d:.5s"); cr.dataset.ui="1"; const hl=el("div","half l"), hr=el("div","half r"); cr.append(hl,hr);
+      let pull=0, x0=null, done=false;
+      const set=p=>{ pull=Math.max(0,p); hl.style.transform=`translateX(${-pull/2}px) rotate(${-pull/14}deg)`; hr.style.transform=`translateX(${pull/2}px) rotate(${pull/14}deg)`; if(pull>130) bang(); };
+      const bang=()=>{ if(done) return; done=true; crack(); confetti(s); setTimeout(()=>{ if(!s.isConnected) return; wipe(s);
+          add(s, el("div","hat pop","👑","--d:0s"), rise("div","small",joke,.4), rise("div","kicker","Your 2027 prophecy 🔮",1.4), rise("div","h",D.prophecy,1.8), rise("div","small","The AI has spoken. It is usually right. Except when it isn't.",3.4)); ctx.finish(10000); },450); };
+      cr.addEventListener("pointerdown",e=>{ e.stopPropagation(); x0=e.clientX; try{ cr.setPointerCapture(e.pointerId); }catch(_){} });
+      cr.addEventListener("pointermove",e=>{ if(x0==null||done) return; set(Math.max(pull,Math.abs(e.clientX-x0)*1.5)); });
+      cr.addEventListener("pointerup",e=>{ e.stopPropagation(); if(done) return; if(x0!=null&&Math.abs(e.clientX-x0)<8){ set(pull+45); tick(); } x0=null; });
+      add(s, rise("div","kicker","Christmas cracker 🧨",.1), rise("div","h","Pull it to see your 2027",.3), cr, rise("div","small","Drag the ends apart, or tap it a few times.",.8)); } });
 
-  L.push({ track:"mystic", dur:9500, share:{k:"My 2027 prophecy 🔮", m:D.prophecy, s:"The AI has spoken."},
-    make:s=>add(s, rise("div","kicker","Your 2027 prophecy 🔮",.1), rise("div","h",D.prophecy,.8), rise("div","small","The AI has spoken. It is usually right. Except when it isn't.",2.8)) });
-
+  /* 15. Score */
   const scoreLine=()=> G.total===0 ? "You skipped every guess. Commitment issues? Your AI noticed."
     : G.score===G.total ? "Perfect score. Either deeply self-aware, or you've read your own chat history. Suspicious."
     : G.score===0 ? "Zero. Your AI knows you better than you know yourself. Sit with that."
     : `Your AI: ${G.total}/${G.total}. It was there for all of it.`;
-  L.push({ track:"victory", dur:9500, onShow:()=>{ if(G.total&&G.score/G.total>=.75){ setTimeout(winChime,900); } else if(G.total) setTimeout(sadTrombone,1200); },
+  L.push({ dur:9000, onShow:()=>{ if(G.total&&G.score/G.total>=.75) setTimeout(winChime,900); else if(G.total) setTimeout(sadTrombone,1200); },
     share:()=>({k:"My self-awareness score", m:`${G.score}/${G.total}`, s:scoreLine()}),
     make:s=>{ add(s, rise("div","kicker","Your self-awareness score",.1), el("div","mega pop",`${G.score}/${G.total}`,"--d:.6s;font-size:clamp(80px,26vw,130px)"), rise("div","sub","That's how well you know yourself.",1.4), rise("div","punch",scoreLine(),2.6));
       if(G.total&&G.score/G.total>=.75) setTimeout(()=>s.isConnected&&confetti(s),900); } });
 
-  L.push({ track:"anthem", dur:0, share:{k:"Prompt Wrapped 2026", m:D.name?`${D.name}: ${D.type}`:`${D.type}: ${tname}`, s:`${tname} · ${fmt(D.prompts)} prompts · Top genre: ${D.genre} · “${D.roast}”`},
-    make:s=>{
-      const c=el("div","share rise",null,"--d:.2s");
-      c.append(el("div","brand",`Prompt Wrapped 2026${R?" · real data ✅":""}`), el("div","who",D.name?D.name:"My year with AI"));
-      const g=el("div","grid");
-      const cell=(l,v)=>{ const d=el("div"); d.append(el("div","lab",l), el("div","val",v)); g.append(d); };
-      cell("Personality",`${D.type} · ${tname}`); cell("Top genre",D.genre); cell("Prompts sent",fmt(D.prompts)); cell("Rush hour",D.rush);
-      cell(R&&S.sagas?"Longest saga":"Top topics", R&&S.sagas&&R.sagas[0]?str(R.sagas[0].title,40,""):D.topics.slice(0,3).join(", ")); cell("Self-awareness",`${G.score}/${G.total}`);
-      c.append(g, el("div","roast",`“${D.roast}”`), el("div","made",`Vibe-coded with Claude Code · ${R?"real numbers from my export":"numbers estimated by my AI"}`));
-      const row=el("div","endrow rise",null,"--d:.8s");
-      const again=el("button","btn lime","↺ Replay"); again.dataset.ui="1"; again.onclick=e=>{ e.stopPropagation(); story.go(0,true); };
-      const home=el("button","btn ghost","Start over"); home.dataset.ui="1"; home.onclick=e=>{ e.stopPropagation(); story.close(); };
-      row.append(again,home); s.append(c,row); } });
+  /* 16. Build-a-Snowbot finale (share card) */
+  L.push({ dur:0, final:true, share:()=>({k:`Meet ${botName} ⛄`, m:`${D.type}: ${tname}`, s:`${fmt(D.prompts)} prompts · ${D.genre} · self-awareness ${G.score}/${G.total} · “${D.roast}”`, draw:(x,W)=>drawSnowbot(x,D,W/2,90,2.6)}),
+    make:s=>{ const Sg=snowGeom(D); const svg=svgEl("svg",{viewBox:"0 -30 240 330",class:"snowbot"}); const grp=svgEl("g",{}); svg.append(grp);
+      const steps=[["Body",`${fmt(D.prompts)} prompts`],["Belly",`${Math.round(ratio*100)}% please`],["Head",`full of “${D.word}”`],["Carrot nose","1 carrot = 1 hallucination"],["Scarf",`${D.type} colours`],["Hat",D.genre]];
+      const log=el("div","sblog"); let i=0;
+      const btn=uiBtn("btn lime big",`Add the ${steps[0][0].toLowerCase()} ⛄`,()=>{ snowPart(grp,i,Sg); const row=el("div","rise",null,"--d:0s"); row.append(el("b",null,steps[i][0]+": "), el("span",null,steps[i][1])); log.append(row); splat(); i++;
+        if(i<steps.length){ btn.textContent=`Add the ${steps[i][0].toLowerCase()} ${i===3?"🥕":i===4?"🧣":i===5?"🎩":"⛄"}`; return; }
+        btn.remove(); winChime(); confetti(s);
+        const card=el("div","share rise",null,"--d:.2s"); card.append(el("div","brand",`Prompt Wrapped 2026${R?" · real data ✅":""}`), el("div","who",`Meet ${botName}`));
+        const gr=el("div","grid"); const cell=(l,v)=>{ const d=el("div"); d.append(el("div","lab",l), el("div","val",v)); gr.append(d); };
+        cell("Personality",`${D.type} · ${tname}`); cell("Top genre",D.genre); cell("Prompts",fmt(D.prompts)); cell("Self-awareness",`${G.score}/${G.total}`);
+        card.append(gr, el("div","roast",`“${D.roast}”`), el("div","made",`Vibe-coded with Claude Code · ${R?"real numbers from my export":D.ai?"from my AI's memory":"made up from a quiz"}`));
+        const endRow=el("div","endrow rise",null,"--d:.6s");
+        endRow.append(uiBtn("btn lime","↺ Replay",()=>story.go(0,true)), uiBtn("btn ghost","Start over",()=>story.close()));
+        log.replaceWith(card); card.after(endRow); });
+      add(s, rise("div","kicker","Finale ⛄",.1), rise("div","h","Build your Snowbot",.25), svg, log, btn); } });
 
   return L.map((sl,i)=>Object.assign(sl,{bg:PALETTE[i%PALETTE.length][0], fg:PALETTE[i%PALETTE.length][1]}));
 }
@@ -756,14 +885,15 @@ async function shareSlide(sh, bg, fg){
   const F='"Space Grotesk", system-ui, -apple-system, sans-serif', pad=96, maxW=W-pad*2;
   x.fillStyle=bg; x.fillRect(0,0,W,H);
   [[.88,.1,380,"rgba(255,255,255,.18)"],[.08,.8,460,"rgba(0,0,0,.12)"],[.75,.93,300,"rgba(255,79,163,.3)"]].forEach(([px,py,rr,col])=>{ x.fillStyle=col; x.beginPath(); x.arc(px*W,py*H,rr,0,7); x.fill(); });
+  if(sh.draw) sh.draw(x,W,H);
   x.fillStyle=fg; x.textBaseline="top";
   const wrap=(text,size,weight)=>{ x.font=`${weight} ${size}px ${F}`; const lines=[]; let line="";
     for(const w of String(text).split(" ")){ const t=line?line+" "+w:w; if(x.measureText(t).width>maxW&&line){ lines.push(line); line=w; } else line=t; } if(line) lines.push(line); return lines; };
   const fit=(text,size,weight,maxLines)=>{ let s=size, l=wrap(text,s,weight); while((l.length>maxLines||l.some(q=>x.measureText(q).width>maxW))&&s>40){ s-=6; l=wrap(text,s,weight); } return [l,s]; };
-  let y=500;
-  x.font=`700 40px ${F}`; x.fillText(sh.k.toUpperCase(),pad,y); y+=96;
-  const [ml,ms]=fit(sh.m,170,700,4); x.font=`700 ${ms}px ${F}`; ml.forEach(l=>{ x.fillText(l,pad,y); y+=ms*1.04; }); y+=44;
-  if(sh.s){ const [sl,ss]=fit(sh.s,62,500,7); x.font=`500 ${ss}px ${F}`; sl.forEach(l=>{ x.fillText(l,pad,y); y+=ss*1.28; }); }
+  let y=sh.draw?1000:500;
+  x.font=`700 40px ${F}`; x.fillText(sh.k.toUpperCase(),pad,y); y+=90;
+  const [ml,ms]=fit(sh.m,sh.draw?110:170,700,sh.draw?2:4); x.font=`700 ${ms}px ${F}`; ml.forEach(l=>{ x.fillText(l,pad,y); y+=ms*1.04; }); y+=40;
+  if(sh.s){ const [sl,ss]=fit(sh.s,sh.draw?48:62,500,sh.draw?6:7); x.font=`500 ${ss}px ${F}`; sl.forEach(l=>{ x.fillText(l,pad,y); y+=ss*1.28; }); }
   x.font=`700 42px ${F}`; x.fillText("✨ PROMPT WRAPPED 2026 🎄",pad,H-230);
   x.globalAlpha=.7; x.font=`500 32px ${F}`; x.fillText(SITE.replace(/^https?:\/\//,"").replace(/\/$/,""),pad,H-170); x.globalAlpha=1;
   const blob=await new Promise(r=>c.toBlob(r,"image/png"));
@@ -790,15 +920,17 @@ function start(D) {
   const shareBtn=el("button","sharebtn","↗ Share"); shareBtn.dataset.ui="1";
   shareBtn.onclick=async e=>{ e.stopPropagation(); paused=true; try{ await shareSlide(slides[idx].share, slides[idx].bg, slides[idx].fg); }catch(err){ toast("Couldn't share — screenshot it instead"); } paused=false; };
   root.append(bars, top, np, shareBtn);
-  const note=el("div","tapnote","tap → next · hold → pause"); root.append(note);
+  const note=el("div","tapnote"); root.append(note);
 
   let idx=0, elapsed=0, paused=false, last=performance.now(), raf=0, cur=null;
-  const ctxFor=sl=>({ done:ok=>{ if(sl.answered) return; sl.answered=true; G.total++; if(ok) G.score++; sl.dur=sl.after||8000; elapsed=0; },
+  const ctxFor=sl=>({ done:ok=>{ if(!sl.answered){ sl.answered=true; G.total++; if(ok) G.score++; } sl.dur=sl.after||8000; elapsed=0; },
+                      finish:ms=>{ sl.dur=ms; elapsed=0; note.textContent="tap → next · hold → pause"; },
+                      hint:t=>{ note.textContent=t; },
                       counts:s=>s.querySelectorAll("[data-count]").forEach(countUp) });
   function show(i, reset){
     if(reset){ G.score=0; G.total=0; slides.forEach(sl=>{ sl.answered=false; }); }
-    idx=Math.max(0,Math.min(slides.length-1,i)); elapsed=0;
-    const sl=slides[idx]; if(sl.guess&&!sl.answered) sl.dur=0;
+    idx=Math.max(0,Math.min(slides.length-1,i)); elapsed=0; SHOWN_AT=performance.now();
+    const sl=slides[idx]; if(sl.guess||sl.interactive) sl.dur=0;
     if(cur) cur.remove();
     const s=el("div","slide"); s.style.background=sl.bg; s.style.color=sl.fg;
     decorate(s, idx); sl.make(s, ctxFor(sl)); root.insertBefore(s, bars); cur=s;
@@ -809,14 +941,14 @@ function start(D) {
     if (soundOn && music.track!==TRACKS.main) playTrack("main");
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (sl.onShow) sl.onShow();
-    note.textContent = sl.guess&&!sl.answered ? "tap an answer · or tap here to skip" : "tap → next · hold → pause";
-    note.style.display = idx===slides.length-1 ? "none" : "";
+    note.textContent = sl.guess ? "tap an answer · or tap the edge to skip" : sl.interactive ? "play with it · or tap the edge to skip" : "tap → next · hold → pause";
+    note.style.display = sl.final ? "none" : "";
   }
   function countUp(node){ const target=+node.dataset.count; const delay=parseFloat(getComputedStyle(node).getPropertyValue("--d"))*1000||0; const t0=performance.now()+delay; const dur=1600;
     const step=now=>{ const p=Math.min(1,Math.max(0,(now-t0)/dur)); node.textContent=fmt(Math.round(target*(1-Math.pow(1-p,3)))); if(p<1&&node.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   function loop(now){ const dt=now-last; last=now; const d=slides[idx].dur;
     if(!paused && d){ elapsed+=dt; bars.children[idx].firstChild.style.width=Math.min(100,elapsed/d*100)+"%"; if(elapsed>=d && idx<slides.length-1) show(idx+1); }
-    else if(!d && idx===slides.length-1) bars.children[idx].firstChild.style.width="100%";
+    else if(!d && slides[idx].final) bars.children[idx].firstChild.style.width="100%";
     raf=requestAnimationFrame(loop); }
   let downAt=0, holdT=0;
   root.addEventListener("pointerdown",e=>{ if(e.target.closest("[data-ui]")) return; downAt=performance.now(); holdT=setTimeout(()=>{ paused=true; },220); });
@@ -830,12 +962,14 @@ function start(D) {
   show(0); raf=requestAnimationFrame(loop);
 }
 
-const DEMO = { name:"", prompts:3412, please:412, topics:["Regex I'll never understand","Rewriting angry emails","Christmas gift panic","Naming variables","Why is this undefined"], topPct:0.3,
+const DEMO = { name:"", found:212, prompts:3412, pleaseRate:12,
+  months:[{n:9,t:"How to write a regex for emails (again)"},{n:14,t:"A strongly worded email to a landlord, but polite"},{n:21,t:"Naming a houseplant, then a second opinion"},{n:18,t:"Why my spreadsheet thinks it's 1900"},{n:12,t:"A packing list for a weekend away"},{n:25,t:"Turning meeting notes into actual actions"},{n:16,t:"Sunscreen maths"},{n:19,t:"A cover letter, eight drafts deep"},{n:23,t:"Building a tracker with too many tabs"},{n:27,t:"A Halloween costume that's also a pun"},{n:15,t:"How to say no to a meeting nicely"},{n:13,t:"Vibe-coding a Wrapped for a meetup"}],
+  obsession:"Spreadsheets", topics:["Spreadsheets","Rewriting emails","Regex I'll never understand","Naming things","Christmas gift panic"],
   genre:"2am Debugging (Acoustic)", fakeGenres:["Spreadsheet Doom Metal","Passive-Aggressive Email Pop"], word:"actually", rush:"11pm–1am", repeat:"make it shorter", repeatCount:89,
-  chaos:"Asked for a cover letter written as if by a Victorian ghost who really wants the job.", fakeChaos:["Asked it to rank the office biscuits by emotional support value.","Asked for a LinkedIn post about tying a shoelace."],
-  type:"YSPN", month:"March", moment:"Asked for help naming a houseplant, then a second opinion on the name.", seasons:["Learning regex, again","Rewriting every email twice","Vibe coding in the sun","Accepting all, regretting some"],
-  haunt:"Asked if a bug could be “emotionally motivated”. I still don't have an answer.", unsaid:"Please. Just send the error message.", diary:"Dear diary, they said “quick question” again. It was not quick. It was not a question. It was 47 messages about a CSS button. I persevered.",
-  stars:4, review:"Lovely energy. Never once said what the error message was.", prophecy:"In 2027 you will finally write a test. Just the one.", roast:"Treats “make it pop” as a technical spec." };
+  chaos:"Asked for a cover letter written as if by a Victorian ghost who really wants the job.", chaosWhen:"August", fakeChaos:["Asked it to rank the office biscuits by emotional support value.","Asked for a LinkedIn post about tying a shoelace."],
+  type:"YSPN", janVsDec:"January you asked for help. December you asks for help faster.", ignored:"Go to bed. It will still be broken tomorrow.",
+  haunt:"Asked if a bug could be “emotionally motivated”.", unsaid:"Please. Just send the error message.", diary:"Dear diary, they said “quick question” again. It was not quick. It was not a question. It was 47 messages about a button. I persevered.",
+  thanks:{}, stars:4, review:"Lovely energy. Never once said what the error message was.", prophecy:"In 2027 you will finally write a test. Just the one.", roast:"Treats “make it pop” as a technical spec.", guessed:["pleaserate"] };
 
 snow();
 landing();
