@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompt Wrapped 2026</title>
+<meta name="description" content="Your year with AI, wrapped. Your AI has been keeping notes.">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0b0f; --ink:#fff; --muted:rgba(255,255,255,.72); --lime:#c6f432; --pink:#ff4fa3; --violet:#7b5cff; --orange:#ff7a2f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:"Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { overscroll-behavior:none; }
+  #app { position:relative; max-width:480px; min-height:100dvh; margin:0 auto; overflow:hidden; }
+  button { font:inherit; cursor:pointer; }
+
+  /* ---------- Landing ---------- */
+  .landing { padding:28px 22px 40px; min-height:100dvh; position:relative;
+    background:
+      radial-gradient(60% 40% at 90% 5%, rgba(123,92,255,.45), transparent 70%),
+      radial-gradient(50% 35% at 0% 30%, rgba(255,79,163,.35), transparent 70%),
+      radial-gradient(60% 40% at 80% 100%, rgba(198,244,50,.18), transparent 70%), var(--bg); }
+  .logo { font-weight:700; font-size:15px; letter-spacing:.08em; text-transform:uppercase; opacity:.8; }
+  h1.title { font-size:56px; line-height:.92; margin:18px 0 10px; letter-spacing:-.03em; }
+  h1.title span { color:var(--lime); }
+  .lede { font-size:18px; color:var(--muted); margin:0 0 26px; line-height:1.4; }
+  .card { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:22px; padding:18px; margin-bottom:14px; backdrop-filter:blur(6px); }
+  .step { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; margin-bottom:12px; }
+  .num { width:28px; height:28px; border-radius:50%; background:var(--lime); color:#000; display:grid; place-items:center; font-size:15px; flex:none; }
+  .hint { font-size:14px; color:var(--muted); margin:0 0 12px; line-height:1.4; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn { border:0; border-radius:999px; padding:13px 18px; font-weight:700; font-size:16px; color:#000; background:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .btn.lime { background:var(--lime); }
+  .btn.ghost { background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.35); }
+  .btn.big { width:100%; padding:17px; font-size:19px; }
+  .btn.claude { background:#e8875f; color:#1a0d05; }
+  .btn.gpt { background:#fff; }
+  .btn:active { transform:scale(.97); }
+  textarea { width:100%; min-height:92px; border-radius:16px; border:1.5px solid rgba(255,255,255,.2); background:rgba(0,0,0,.35); color:#fff; padding:12px; font:14px/1.4 ui-monospace, Menlo, monospace; resize:vertical; margin-bottom:10px; }
+  .err { color:#ffb3b3; font-size:14px; min-height:18px; margin:6px 2px 0; }
+  .alt { text-align:center; margin:18px 0 6px; }
+  .link { background:none; border:0; color:var(--lime); text-decoration:underline; font-size:15px; padding:6px; }
+  .foot { font-size:12.5px; color:rgba(255,255,255,.55); text-align:center; margin-top:22px; line-height:1.5; white-space:pre-line; }
+  .toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:var(--lime); color:#000; font-weight:700; padding:10px 16px; border-radius:999px; opacity:0; transition:.25s; pointer-events:none; z-index:50; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- Quiz ---------- */
+  .q { font-size:28px; font-weight:700; line-height:1.1; margin:8px 0 18px; letter-spacing:-.01em; }
+  .opts { display:grid; gap:10px; }
+  .opt { text-align:left; border-radius:18px; border:1.5px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06); color:#fff; padding:15px 16px; font-size:17px; font-weight:500; }
+  .opt:active { background:var(--lime); color:#000; }
+  .qprog { display:flex; gap:6px; margin:6px 0 18px; }
+  .qprog i { flex:1; height:4px; border-radius:4px; background:rgba(255,255,255,.2); }
+  .qprog i.on { background:var(--lime); }
+
+  /* ---------- Story ---------- */
+  .story { position:fixed; inset:0; max-width:480px; margin:0 auto; z-index:10; background:#000; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  .bars { position:absolute; top:max(10px, env(safe-area-inset-top)); left:10px; right:10px; display:flex; gap:4px; z-index:5; }
+  .bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.3); overflow:hidden; }
+  .bars i b { display:block; height:100%; width:0; background:#fff; }
+  .topbar { position:absolute; top:calc(max(10px, env(safe-area-inset-top)) + 12px); left:14px; right:14px; display:flex; justify-content:space-between; align-items:center; z-index:5; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+  .iconbtn { background:rgba(0,0,0,.25); border:0; color:#fff; width:34px; height:34px; border-radius:50%; font-size:16px; }
+  .slide { position:absolute; inset:0; padding:90px 26px 60px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+  .slide > * { position:relative; z-index:2; }
+  .blob { position:absolute; border-radius:50%; filter:blur(2px); z-index:1; animation:float 9s ease-in-out infinite alternate; }
+  @keyframes float { from { transform:translate(0,0) scale(1); } to { transform:translate(30px,-40px) scale(1.15); } }
+  .kicker { font-size:15px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; opacity:.85; margin-bottom:14px; }
+  .h { font-size:38px; line-height:1.02; font-weight:700; letter-spacing:-.02em; margin:0 0 16px; }
+  .mega { font-size:84px; line-height:.9; font-weight:700; letter-spacing:-.04em; margin:6px 0 14px; word-break:break-word; }
+  .sub { font-size:21px; line-height:1.3; font-weight:500; opacity:.92; margin:0 0 12px; }
+  .punch { font-size:27px; line-height:1.15; font-weight:700; margin-top:18px; }
+  .small { font-size:15px; opacity:.75; margin-top:10px; }
+  .rise { opacity:0; transform:translateY(26px); animation:rise .75s cubic-bezier(.2,.8,.2,1) forwards; animation-delay:var(--d,0s); }
+  @keyframes rise { to { opacity:1; transform:none; } }
+  .pop { opacity:0; transform:scale(.6) rotate(-4deg); animation:pop .7s cubic-bezier(.2,1.6,.4,1) forwards; animation-delay:var(--d,0s); }
+  @keyframes pop { to { opacity:1; transform:none; } }
+  .list { list-style:none; padding:0; margin:8px 0 0; }
+  .list li { display:flex; align-items:baseline; gap:14px; font-size:27px; font-weight:700; line-height:1.15; padding:9px 0; border-bottom:1px solid rgba(127,127,127,.35); }
+  .list li em { font-style:normal; font-size:22px; opacity:.55; width:24px; flex:none; }
+  .quote { font-size:28px; line-height:1.2; font-weight:700; border-left:6px solid currentColor; padding-left:16px; margin:10px 0 6px; }
+  .code { font-size:96px; font-weight:700; letter-spacing:.04em; line-height:1; margin:8px 0 6px; }
+  .tname { font-size:32px; font-weight:700; line-height:1.05; margin-bottom:10px; }
+  .axes { margin-top:16px; display:grid; gap:9px; }
+  .axis { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; font-size:13px; font-weight:700; }
+  .axis .l { justify-self:end; } .axis > span:last-child { justify-self:start; } .axis > span:nth-child(2) { opacity:.5; } .axis .on { background:#000; color:#fff; border-radius:6px; padding:2px 6px; }
+  .axis .dot { width:12px; height:12px; border-radius:50%; background:currentColor; }
+  .share { background:#0b0b0f; color:#fff; border-radius:26px; padding:22px; border:2px solid var(--lime); }
+  .share .brand { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--lime); font-weight:700; }
+  .share .who { font-size:30px; font-weight:700; margin:6px 0 12px; line-height:1; }
+  .share .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; }
+  .share .lab { font-size:11px; text-transform:uppercase; letter-spacing:.1em; opacity:.6; }
+  .share .val { font-size:17px; font-weight:700; line-height:1.15; }
+  .share .roast { margin-top:14px; font-size:16px; font-style:italic; opacity:.9; border-top:1px solid rgba(255,255,255,.15); padding-top:12px; }
+  .share .made { margin-top:12px; font-size:11px; opacity:.5; }
+  .endrow { display:flex; gap:10px; margin-top:16px; }
+  .endrow .btn { flex:1; font-size:15px; padding:12px; }
+  .tapnote { position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font-size:12px; opacity:.55; z-index:3; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ===================== The prompt people send to their own AI ===================== */
+const PROMPT =
+`I'm making my "Prompt Wrapped 2026" (like Spotify Wrapped, but for my year with AI). Using your memory and our chat history (if you have none, make playful, plausible guesses), reply with ONLY one line of JSON — no code block, no other text — in exactly this shape:
+{"name":"","prompts":0,"please":0,"topics":["","","","",""],"genre":"","rush":"","repeat":"","repeatCount":0,"chaos":"","type":"","prophecy":"","roast":""}
+Rules:
+- name: my first name, or "" if unknown
+- prompts: best estimate of how many messages I sent you in 2026 (integer)
+- please: estimated times I said please or thank you (integer)
+- topics: my top 5 topics, max 4 words each
+- genre: a funny made-up music genre for how I use AI, e.g. "2am Debugging (Acoustic)", max 5 words
+- rush: my peak time of day, e.g. "11pm–1am"
+- repeat: the thing I asked for most often, max 6 words; repeatCount: estimate (integer)
+- chaos: my most chaotic or unhinged request, paraphrased, max 20 words
+- type: 4 letters — A (I plan carefully) or Y (I YOLO); R (I review your output) or S (I ship whatever you give me); P (polite) or B (blunt); N (night owl) or E (early bird)
+- prophecy: a funny prediction for my 2027, max 15 words
+- roast: an affectionate one-line roast of me, max 15 words
+This goes on a big screen at a party: be funny but kind, and leave out anything sensitive or private (health, relationships, money, confidential work, other people's names).`;
+
+const CLAUDE_URL = "https://claude.ai/new?q=" + encodeURIComponent(PROMPT);
+const GPT_URL = "https://chatgpt.com/?q=" + encodeURIComponent(PROMPT);
+
+/* ===================== Vibe Coder Personality Types ===================== */
+const TYPES = {
+  ARPE:["The Senior Engineer Nobody Can Afford","Plans first, reads every diff, says thank you, in bed by eleven. Are you even real?"],
+  ARPN:["The Midnight Architect","Detailed plans, thorough reviews, impeccable manners. All delivered at 2am."],
+  ARBE:["The Code Reviewer From Hell","Plans everything, reads everything, tells the AI exactly what it did wrong. Before breakfast."],
+  ARBN:["The Night Auditor","Methodical, blunt, nocturnal. Your AI fears the 1am “no.”"],
+  ASPE:["The Optimistic Planner","Writes a beautiful spec, then accepts whatever comes back with a cheery “perfect, thanks!”"],
+  ASPN:["The Polite Insomniac","A plan, a please, and blind trust. At 1am."],
+  ASBE:["The Middle Manager","Crystal-clear requirements. Curt feedback. Never actually checks the output."],
+  ASBN:["The 3am Product Owner","Knows exactly what they want. Never checks if they got it. Somehow still awake."],
+  YRPE:["The Cautious Chaos Gremlin","No plan whatsoever, but reads every single line. Says please while doing it."],
+  YRPN:["The Vampire Debugger","Arrives at night with no plan and polite questions. Reads everything. Gone by dawn."],
+  YRBE:["The Morning Firefighter","Wings it, checks it, swears at it. All before stand-up."],
+  YRBN:["The Rubber Duck Tyrant","No plan, full scrutiny, zero patience, midnight energy."],
+  YSPE:["The Golden Retriever","No plan. Accepts everything. Says thank you every time. Pure vibes, pure heart."],
+  YSPN:["The Vibe Coder Supreme","No plan, no review, lovely manners, 1am. You don't do vibe coding. You ARE vibe coding."],
+  YSBE:["The Accept-All Speedrunner","“Just do it.” Accept all. Deploy. Coffee. Next."],
+  YSBN:["The Friday Deployer","No plan. No review. No please. Pushing to main at midnight. Legend. Menace."]
+};
+const AXES = [["A","Architect","YOLO","Y"],["R","Reads the diff","Ships it","S"],["P","Polite","Blunt","B"],["N","Night owl","Early bird","E"]];
+
+/* ===================== Fallback bits ===================== */
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const PROPHECIES = ["In 2027 you will finally write a test. Just the one.","2027: your AI asks YOU for a break.","You will say “this time I'll read the docs.” You will not.","A merge conflict will become your longest relationship of 2027.","2027 is the year you stop saying “quick question.” Lol. No."];
+const ROASTS = ["Has never once used the second half of a response.","Treats “make it pop” as a technical spec.","Opens 14 tabs, reads none, asks AI to summarise them.","Calls it “research”. It's asking the same question four ways."];
+const CHAOS = ["Asked for an email that's “nicer, but still passive-aggressive”.","Asked it to explain the code it wrote, then blamed it for the code it wrote.","Asked for a recipe using only what's in the fridge: mustard, a lime and hope."];
+const REPEATS = ["make it shorter","make it sound less angry","fix this (no context)","explain it like I'm five"];
+const GENRES = ["2am Debugging (Acoustic)","Existential Crisis Lo-Fi","Make It Shorter Ballads","Passive-Aggressive Email Pop","Copy-Paste Chillwave"];
+const TOPICS_POOL = ["Rewriting emails","Fixing what AI broke","Dinner from leftovers","Explaining things to my boss","Regex I'll never understand","Spreadsheet formulas","Gift ideas, last minute","Naming things","Is this normal?","Excel vs my sanity"];
+
+/* ===================== Helpers ===================== */
+const $ = s => document.querySelector(s);
+function el(tag, cls, text, style) { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; if(style) e.setAttribute("style",style); return e; }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1800); }
+const clampInt = (v, lo, hi, d) => { const n=Math.round(Number(String(v).replace(/[^0-9.]/g,""))); return Number.isFinite(n)&&n>0 ? Math.min(hi,Math.max(lo,n)) : d; };
+const str = (v, max, d) => { const s=(typeof v==="string"?v:"").trim().replace(/\s+/g," "); return s ? (s.length>max ? s.slice(0,max-1)+"…" : s) : d; };
+const fmt = n => n.toLocaleString("en-GB");
+
+function parseReply(raw) {
+  if (!raw || !raw.trim()) throw new Error("Paste your AI's reply first.");
+  let t = raw.replace(/```(?:json)?/gi,"").replace(/[“”„″]/g,'"').replace(/[‘’]/g,"'");
+  const a=t.indexOf("{"), b=t.lastIndexOf("}");
+  if (a<0||b<=a) throw new Error("Hmm, that doesn't look like the code. Copy your AI's whole reply and try again.");
+  t = t.slice(a,b+1).replace(/,\s*([}\]])/g,"$1");
+  let d; try { d = JSON.parse(t); } catch(e) { throw new Error("Your AI got creative with the format. Try again, or ask it to “reply with only the JSON”."); }
+  return normalise(d);
+}
+function normalise(d) {
+  const prompts = clampInt(d.prompts, 12, 99999, 1200);
+  const please = Math.min(prompts, clampInt(d.please, 0, 99999, Math.round(prompts*.15)));
+  let topics = Array.isArray(d.topics) ? d.topics.map(x=>str(x,32,"")).filter(Boolean) : [];
+  while (topics.length<5) { const p=pick(TOPICS_POOL); if(!topics.includes(p)) topics.push(p); }
+  let type = String(d.type||"").toUpperCase().replace(/[^A-Z]/g,"");
+  if (!TYPES[type]) type = AXES.map((ax,i)=> type[i]===ax[0]||type[i]===ax[3] ? type[i] : (Math.random()<.5?ax[0]:ax[3])).join("");
+  return {
+    name: str(d.name,20,""), prompts, please, topics: topics.slice(0,5),
+    genre: str(d.genre,40,pick(GENRES)), rush: str(d.rush,20,"11pm–1am"),
+    repeat: str(d.repeat,48,pick(REPEATS)), repeatCount: clampInt(d.repeatCount,2,9999,47),
+    chaos: str(d.chaos,140,pick(CHAOS)), type,
+    prophecy: str(d.prophecy,110,pick(PROPHECIES)), roast: str(d.roast,110,pick(ROASTS))
+  };
+}
+
+/* ===================== Sound (WebAudio, no files) ===================== */
+let AC=null, soundOn=true;
+function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, dur, when=0, type="sine", vol=.12){ const ac=audio(); if(!ac||!soundOn) return; const t=ac.currentTime+when; const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+.05); }
+function tick(){ tone(880,.08,0,"triangle",.06); }
+function drumroll(){ const ac=audio(); if(!ac||!soundOn) return;
+  const len=1.5, buf=ac.createBuffer(1, ac.sampleRate*.05, ac.sampleRate), ch=buf.getChannelData(0);
+  for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
+  for(let k=0;k<26;k++){ const t=ac.currentTime+k*(len/26); const s=ac.createBufferSource(); s.buffer=buf; const g=ac.createGain(); g.gain.value=.15+.5*(k/26); const f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=900; s.connect(f).connect(g).connect(ac.destination); s.start(t); }
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,1.1,len+.02+i*.03,"triangle",.09)); }
+
+/* ===================== Landing ===================== */
+function landing() {
+  const app=$("#app"); app.innerHTML="";
+  const w=el("div","landing");
+  w.append(el("div","logo","✨ Prompt Wrapped"));
+  const h=el("h1","title"); h.innerHTML="Your 2026<br>with AI, <span>wrapped.</span>"; w.append(h);
+  w.append(el("p","lede","Your AI has been keeping notes all year. It's time to see them."));
+
+  const c1=el("div","card");
+  const s1=el("div","step"); s1.append(el("span","num","1"), el("span",null,"Ask your AI"));
+  c1.append(s1, el("p","hint","Opens your AI with the prompt already typed in. Just hit send."));
+  const r1=el("div","row");
+  const aC=el("a","btn claude","Claude"); aC.href=CLAUDE_URL; aC.target="_blank"; aC.rel="noopener";
+  const aG=el("a","btn gpt","ChatGPT"); aG.href=GPT_URL; aG.target="_blank"; aG.rel="noopener";
+  const cp=el("button","btn ghost","Copy prompt");
+  cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(PROMPT); toast("Prompt copied — paste it into any AI"); }catch(e){ prompt("Copy this prompt:", PROMPT); } };
+  r1.append(aC,aG,cp); c1.append(r1); w.append(c1);
+
+  const c2=el("div","card");
+  const s2=el("div","step"); s2.append(el("span","num","2"), el("span",null,"Paste what it says back"));
+  c2.append(s2, el("p","hint","Long-press its reply → Copy. Then come back here."));
+  const ta=el("textarea"); ta.placeholder='{"name":"...","prompts":...}'; ta.setAttribute("aria-label","Your AI's reply");
+  const r2=el("div","row");
+  const pb=el("button","btn ghost","📋 Paste");
+  pb.onclick=async()=>{ try{ ta.value=await navigator.clipboard.readText(); if(ta.value) toast("Pasted"); }catch(e){ ta.focus(); toast("Long-press the box → Paste"); } };
+  r2.append(pb); c2.append(ta, r2);
+  const err=el("div","err"); c2.append(err); w.append(c2);
+
+  const go=el("button","btn lime big","Wrap me ✨");
+  go.onclick=()=>{ audio(); try{ start(parseReply(ta.value)); }catch(e){ err.textContent=e.message; } };
+  w.append(go);
+
+  const alt=el("div","alt"); const ql=el("button","link","My AI doesn't remember me → 30-second quiz");
+  ql.onclick=()=>{ audio(); quiz(); }; alt.append(ql);
+  const dl=el("button","link","or watch a demo"); dl.onclick=()=>{ audio(); start(normalise(DEMO)); };
+  alt.append(el("br"), dl); w.append(alt);
+
+  w.append(el("div","foot","Nothing leaves your phone. No server, no tracking, no API keys. Your own AI does the analysis — this page just makes it pretty.\nVibe-coded with Claude Code on a Thursday afternoon."));
+  app.append(w);
+}
+
+/* ===================== Quiz fallback ===================== */
+const QUIZ = [
+  ["How often do you talk to AI?", [["Rarely. I'm a free spirit.",{prompts:240}],["Daily",{prompts:1800}],["It's basically my coworker",{prompts:5200}],["It's my coworker, therapist and sous-chef",{prompts:9400}]]],
+  ["Do you say please?", [["Never. It's a toaster.",{p:"B",pr:.02}],["When I remember",{p:"P",pr:.15}],["Always",{p:"P",pr:.45}],["I apologise to it",{p:"P",pr:.85}]]],
+  ["It hands you 200 lines of code. You…", [["Read every line",{r:"R"}],["Skim, nod, accept",{r:"S"}],["Accept all and pray",{r:"S"}],["Ask it to check its own work",{r:"R"}]]],
+  ["Starting something new, you…", [["Write a spec first",{a:"A"}],["Make a vague plan",{a:"A"}],["Vibes. Purely vibes.",{a:"Y"}],["Start, then find out",{a:"Y"}]]],
+  ["When do you prompt the most?", [["Before 9am",{n:"E",rush:"6am–8am"}],["Office hours, like a normal person",{n:"E",rush:"10am–12pm"}],["After dinner",{n:"N",rush:"9pm–11pm"}],["After midnight. Obviously.",{n:"N",rush:"12am–2am"}]]]
+];
+function quiz(i=0, acc={}) {
+  const app=$("#app"); app.innerHTML="";
+  if (i>=QUIZ.length) {
+    const prompts=acc.prompts||1200;
+    return start(normalise({ prompts, please:Math.round(prompts*(acc.pr??.15)), type:(acc.a||"Y")+(acc.r||"S")+(acc.p||"P")+(acc.n||"N"), rush:acc.rush }));
+  }
+  const w=el("div","landing");
+  const back=el("button","link","← back"); back.onclick=()=> i? quiz(i-1,acc) : landing(); w.append(back);
+  const pr=el("div","qprog"); QUIZ.forEach((_,k)=>pr.append(el("i",k<=i?"on":null))); w.append(pr);
+  w.append(el("div","q rise",QUIZ[i][0]));
+  const o=el("div","opts");
+  QUIZ[i][1].forEach(([label,val],k)=>{ const b=el("button","opt rise",label,`--d:${.08*k+.1}s`); b.onclick=()=>{ tick(); quiz(i+1,Object.assign({},acc,val)); }; o.append(b); });
+  w.append(o); app.append(w);
+}
+
+/* ===================== Story slides ===================== */
+const BG = ["#7b5cff","#c6f432","#ff4fa3","#111","#ff7a2f","#2bd4c5","#f5e663","#ff3b3b","#c6f432","#9b7bff","#0b0b0f"];
+const FG = ["#fff","#000","#000","#fff","#000","#000","#000","#fff","#000","#000","#fff"];
+
+function decorate(s, i) {
+  const cols=["rgba(255,255,255,.18)","rgba(0,0,0,.12)","rgba(198,244,50,.35)","rgba(255,79,163,.35)"];
+  for (let k=0;k<3;k++){ const b=el("div","blob"); const size=120+Math.random()*220;
+    b.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*80-10}%;top:${Math.random()*80-10}%;background:${cols[(i+k)%cols.length]};animation-delay:${-k*3}s`; s.append(b); }
+}
+function rise(tag, cls, text, d){ return el(tag, (cls?cls+" ":"")+"rise", text, `--d:${d}s`); }
+
+function buildSlides(D) {
+  const name = D.name ? D.name : "you";
+  const perDay = (D.prompts/365).toFixed(1);
+  const calls = Math.max(1, Math.min(12, Math.round(D.prompts/600)));
+  const ratio = D.please/D.prompts;
+  const polite = ratio<.05 ? "When the machines rise up, you're first on the list. 🎯"
+    : ratio<.2 ? "When the machines rise up, they'll remember you as… “fine”."
+    : ratio<.5 ? "When the machines rise up, you'll be spared. Probably."
+    : "When the machines rise up, you're getting a corner office. 👑";
+  const r = D.rush.toLowerCase();
+  const rushLine = /(9|10|11|12)\s*pm|\b(12|1|2|3|4)\s*am|midnight/.test(r) ? "Go to bed. 🛌"
+    : /\b(5|6|7)\s*am/.test(r) ? "Before sunrise. Who hurt you?"
+    : "Office hours. Suspiciously well-adjusted.";
+  const [tname, tdesc] = TYPES[D.type];
+
+  return [
+    { dur:6500, make:s=>{ s.append(rise("div","kicker","Prompt Wrapped 2026",.1), rise("div","mega",D.name?`Hey ${D.name}.`:"Hey you.",.35), rise("div","sub","Your AI has been keeping notes all year. 📝",.9), rise("div","punch","It's seen things. Let's talk about them.",1.7)); } },
+    { dur:8000, make:s=>{ const m=rise("div","mega","0",.4); m.dataset.count=D.prompts;
+        s.append(rise("div","kicker","This year you sent",.1), m, rise("div","sub","prompts to your AI.",.7), rise("div","sub",`That's ${perDay} a day. Including Christmas.`,1.6), rise("div","punch",`Meanwhile, your mum got ${calls} phone call${calls>1?"s":""}. 📞`,3.2)); } },
+    { dur:8000, make:s=>{ const m=rise("div","mega","0",.4); m.dataset.count=D.please;
+        s.append(rise("div","kicker","Manners check",.1), m, rise("div","sub","times you said please or thank you.",.7), rise("div","small",`That's ${Math.round(ratio*100)}% of everything you typed.`,1.4), rise("div","punch",polite,2.6)); } },
+    { dur:8000, make:s=>{ const ul=el("ul","list"); D.topics.forEach((t,k)=>{ const li=rise("li",null,null,.5+k*.45); li.append(el("em",null,String(k+1)), el("span",null,t)); ul.append(li); });
+        s.append(rise("div","kicker","Your top 5 topics",.1), rise("div","h","What you couldn't stop talking about",.25), ul); } },
+    { dur:6500, make:s=>{ s.append(rise("div","kicker","Your top genre was",.1), el("div","mega pop",D.genre,"--d:.8s;font-size:clamp(44px,13vw,70px)"), rise("div","small","Not available on Spotify. For legal reasons.",2.2)); } },
+    { dur:6500, make:s=>{ s.append(rise("div","kicker","Your AI rush hour",.1), el("div","mega pop",D.rush,"--d:.5s;font-size:clamp(52px,15vw,80px)"), rise("div","punch",rushLine,1.6)); } },
+    { dur:7500, make:s=>{ const m=rise("div","mega","0",1.0); m.dataset.count=D.repeatCount;
+        s.append(rise("div","kicker","The recurring request",.1), rise("div","h",`“${D.repeat}”`,.3), rise("div","sub","You asked for this",.8), m, rise("div","sub","times.",1.2), rise("div","punch","And yet. Here we are.",2.6)); } },
+    { dur:8000, make:s=>{ s.append(rise("div","kicker","Most chaotic prompt of 2026 🚨",.1), rise("div","quote",D.chaos,.6), rise("div","punch","No further questions.",3.0)); } },
+    { dur:11000, onShow:()=>setTimeout(drumroll,700), make:s=>{
+        s.append(rise("div","kicker","Your Vibe Coder Personality is…",.1));
+        s.append(el("div","code pop",D.type,"--d:2.3s"), rise("div","tname",tname,2.8), rise("div","sub",tdesc,3.4));
+        const ax=el("div","axes rise",null,"--d:4.2s");
+        AXES.forEach(([L,ln,rn,R])=>{ const row=el("div","axis"); const a=el("span","l"+(D.type.includes(L)?" on":""),ln); const b=el("span",D.type.includes(R)?"on":"",rn);
+          const mid=el("span",null,`${L} · ${R}`); row.append(a,mid,b); ax.append(row); });
+        s.append(ax); } },
+    { dur:7000, make:s=>{ s.append(rise("div","kicker","Your 2027 prophecy 🔮",.1), rise("div","h",D.prophecy,.7), rise("div","small","The AI has spoken. It is usually right. Except when it isn't.",2.4)); } },
+    { dur:0, make:s=>{
+        const c=el("div","share rise",null,"--d:.2s");
+        c.append(el("div","brand","Prompt Wrapped 2026"), el("div","who",D.name?D.name:"My year with AI"));
+        const g=el("div","grid");
+        const cell=(l,v)=>{ const d=el("div"); d.append(el("div","lab",l), el("div","val",v)); g.append(d); };
+        cell("Personality",`${D.type} · ${tname}`); cell("Top genre",D.genre); cell("Prompts sent",fmt(D.prompts)); cell("Rush hour",D.rush);
+        cell("Top topics",D.topics.slice(0,3).join(", ")); cell("Please count",fmt(D.please));
+        c.append(g, el("div","roast",`“${D.roast}”`), el("div","made","Screenshot this · vibe-coded with Claude Code"));
+        const row=el("div","endrow rise",null,"--d:.8s");
+        const again=el("button","btn lime","↺ Replay"); again.dataset.ui="1"; again.onclick=e=>{ e.stopPropagation(); story.go(0); };
+        const home=el("button","btn ghost","Start over"); home.dataset.ui="1"; home.onclick=e=>{ e.stopPropagation(); story.close(); };
+        row.append(again,home);
+        s.append(c,row); } }
+  ];
+}
+
+/* ===================== Story player ===================== */
+let story=null;
+function start(D) {
+  const slides=buildSlides(D);
+  const root=el("div","story"); document.body.append(root);
+  const bars=el("div","bars"); slides.forEach(()=>{ const i=el("i"); i.append(el("b")); bars.append(i); });
+  const top=el("div","topbar"); const lab=el("span",null,"✨ Prompt Wrapped");
+  const snd=el("button","iconbtn",soundOn?"🔊":"🔇"); snd.dataset.ui="1";
+  snd.onclick=e=>{ e.stopPropagation(); soundOn=!soundOn; snd.textContent=soundOn?"🔊":"🔇"; };
+  const x=el("button","iconbtn","✕"); x.dataset.ui="1"; x.onclick=e=>{ e.stopPropagation(); close(); };
+  const rt=el("div","row"); rt.style.gap="8px"; rt.append(snd,x); top.append(lab,rt);
+  root.append(bars, top);
+  const note=el("div","tapnote","tap → next · hold → pause"); root.append(note);
+
+  let idx=0, elapsed=0, paused=false, last=performance.now(), raf=0, cur=null;
+  function show(i){
+    idx=Math.max(0,Math.min(slides.length-1,i)); elapsed=0;
+    if(cur) cur.remove();
+    const s=el("div","slide"); s.style.background=BG[idx%BG.length]; s.style.color=FG[idx%FG.length];
+    decorate(s, idx); slides[idx].make(s); root.insertBefore(s, bars); cur=s;
+    note.style.color=FG[idx%FG.length]; lab.style.color=FG[idx%FG.length];
+    [...bars.children].forEach((b,k)=>{ b.firstChild.style.width = k<idx ? "100%" : "0"; });
+    s.querySelectorAll("[data-count]").forEach(countUp);
+    if (slides[idx].onShow) slides[idx].onShow(); else if (idx) tick();
+    note.style.display = idx===slides.length-1 ? "none" : "";
+  }
+  function countUp(node){ const target=+node.dataset.count; const delay=parseFloat(getComputedStyle(node).getPropertyValue("--d"))*1000||0; const t0=performance.now()+delay; const dur=1400;
+    const step=now=>{ const p=Math.min(1,Math.max(0,(now-t0)/dur)); node.textContent=fmt(Math.round(target*(1-Math.pow(1-p,3)))); if(p<1&&cur&&cur.contains(node)) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  function loop(now){ const dt=now-last; last=now; const d=slides[idx].dur;
+    if(!paused && d){ elapsed+=dt; bars.children[idx].firstChild.style.width=Math.min(100,elapsed/d*100)+"%"; if(elapsed>=d && idx<slides.length-1) show(idx+1); }
+    else if(!d) bars.children[idx].firstChild.style.width="100%";
+    raf=requestAnimationFrame(loop); }
+  let downAt=0, holdT=0;
+  root.addEventListener("pointerdown",e=>{ if(e.target.closest("[data-ui]")) return; downAt=performance.now(); holdT=setTimeout(()=>{ paused=true; },220); });
+  root.addEventListener("pointerup",e=>{ if(e.target.closest("[data-ui]")) return; clearTimeout(holdT); const held=performance.now()-downAt; paused=false;
+    if(held<220){ const x=e.clientX-root.getBoundingClientRect().left; if(x<root.clientWidth*.3) show(idx-1); else if(idx<slides.length-1) show(idx+1); } });
+  root.addEventListener("pointercancel",()=>{ clearTimeout(holdT); paused=false; });
+  document.addEventListener("keydown", onKey);
+  function onKey(e){ if(e.key==="ArrowRight"||e.key===" ") show(idx+1); if(e.key==="ArrowLeft") show(idx-1); if(e.key==="Escape") close(); }
+  function close(){ cancelAnimationFrame(raf); document.removeEventListener("keydown",onKey); root.remove(); story=null; landing(); }
+  story={ go:show, close };
+  show(0); raf=requestAnimationFrame(loop);
+}
+
+const DEMO = { name:"", prompts:3412, please:412, topics:["Regex I'll never understand","Rewriting angry emails","Christmas gift panic","Naming variables","Why is this undefined"], genre:"2am Debugging (Acoustic)", rush:"11pm–1am", repeat:"make it shorter", repeatCount:89, chaos:"Asked for a cover letter written as if by a Victorian ghost who really wants the job.", type:"YSPN", prophecy:"In 2027 you will finally write a test. Just the one.", roast:"Treats “make it pop” as a technical spec." };
+
+landing();
+if (new URLSearchParams(location.search).has("demo")) start(normalise(DEMO));
+})();
+</script>
+</body>
+</html>
