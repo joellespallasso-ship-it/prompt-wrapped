@@ -163,6 +163,54 @@
   .snowbot { width:200px; height:270px; align-self:center; margin:-6px 0 4px; overflow:visible; }
   .sbpart { animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; transform-box:fill-box; transform-origin:center; }
   .sblog { display:grid; gap:4px; font-size:15px; min-height:20px; margin-bottom:10px; }
+
+  /* ---------- Desktop / projector layout ---------- */
+  @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+    #app { max-width:none; }
+    .landing { max-width:680px; margin:0 auto; padding:56px 40px; }
+    .landing.split { max-width:1240px; display:grid; grid-template-columns:1.05fr 1fr; gap:64px; align-items:start; padding:72px 56px 48px; min-height:100vh; }
+    .split .lcol { position:sticky; top:80px; }
+    .split h1.title { font-size:clamp(72px,7.4vw,118px); }
+    .split .lede { font-size:24px; }
+    .split .logo { font-size:17px; }
+    .story { max-width:none; }
+    .slide { padding:96px max(6vw, calc(50vw - 560px)) 70px; }
+    .kicker { font-size:clamp(15px,2.2vh,22px); }
+    .h { font-size:clamp(38px,6.2vh,70px); }
+    .mega, .slide .mega { font-size:clamp(84px,13vh,150px) !important; }
+    .sub { font-size:clamp(21px,3.4vh,34px); }
+    .punch { font-size:clamp(27px,4.6vh,46px); }
+    .small, .src { font-size:clamp(14px,2.1vh,21px); }
+    .quote { font-size:clamp(28px,4.8vh,48px); }
+    .list li { font-size:clamp(26px,4vh,40px); }
+    .small-list li { font-size:clamp(20px,3vh,30px); }
+    .code, .scratch .code { font-size:clamp(90px,15vh,170px); }
+    .tname { font-size:clamp(32px,5vh,56px); }
+    .diary { font-size:clamp(24px,3.6vh,36px); }
+    .dlist { font-size:clamp(16px,2.4vh,24px); }
+    .verdict { font-size:clamp(19px,2.8vh,28px); }
+    .gbox { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+    .gopt { font-size:clamp(18px,2.8vh,28px); padding:18px 22px; }
+    .axis { font-size:clamp(13px,2vh,19px); max-width:640px; }
+    .advent { grid-template-columns:repeat(6,1fr); gap:12px; }
+    .door { aspect-ratio:1/.8; } .door .dn { font-size:clamp(20px,3.4vh,34px); } .door .dm { font-size:clamp(12px,1.8vh,17px); }
+    .adpanel { font-size:clamp(17px,2.8vh,26px); min-height:auto; }
+    .arena { height:42vh; } .target { font-size:clamp(15px,2.4vh,24px); padding:12px 18px; }
+    .scratch { max-width:760px; min-height:30vh; }
+    .gifts { grid-template-columns:repeat(4,1fr); } .gift { font-size:clamp(16px,2.4vh,22px); padding:22px 12px; } .gift .ge { font-size:clamp(40px,7vh,72px); }
+    .cracker { height:22vh; max-width:760px; } .half { height:12vh; }
+    .hat { font-size:clamp(90px,14vh,150px); }
+    .snowbot { width:auto; height:40vh; }
+    .sblog { font-size:clamp(15px,2.2vh,22px); }
+    .share { max-width:760px; } .endrow { max-width:760px; }
+    .share .who { font-size:clamp(30px,4.6vh,46px); } .share .val { font-size:clamp(17px,2.4vh,24px); } .share .roast { font-size:clamp(16px,2.2vh,22px); }
+    .tapnote { font-size:14px; }
+    .np, .topbar { font-size:14px; }
+    .slide .btn.big { width:auto; align-self:flex-start; padding:17px 34px; }
+    .slide:has(.snowbot) { display:grid; grid-template-columns:minmax(220px,32%) 1fr; column-gap:48px; align-content:center; }
+    .slide:has(.snowbot) > * { grid-column:2; }
+    .slide:has(.snowbot) > .snowbot { grid-column:1; grid-row:1 / span 6; height:62vh; align-self:center; justify-self:center; }
+  }
 </style>
 </head>
 <body>
@@ -580,6 +628,7 @@ function landing() {
   alt.append(el("br"), dl); w.append(alt);
 
   w.append(el("div","foot","Nothing leaves your phone. No server, no tracking, no API keys. Your own AI does the analysis — this page just makes it pretty.\nVibe-coded with Claude Code on a Thursday afternoon."));
+  const kids=[...w.children], lcol=el("div","lcol"), rcol=el("div","rcol"); kids.forEach((k,n)=>(n<3?lcol:rcol).append(k)); w.classList.add("split"); w.append(lcol,rcol);
   app.append(w); window.scrollTo(0,0);
 }
 
