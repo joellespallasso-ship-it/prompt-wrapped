@@ -5,6 +5,9 @@ Spotify Wrapped, but for your year with AI. Built for Claude Code Anonymous Brig
 **Try it:** https://joellespallasso-ship-it.github.io/prompt-wrapped/ · **Projector page:** `/present.html` · **Demo mode:** `/?demo`
 
 ## How it works
+
+**Quick mode:** your own AI estimates. **Pro mode:** drop in your Claude or ChatGPT data export (.zip) for real numbers, read entirely on-device, with a review screen so you can hide anything before it goes on a big screen.
+
 1. One tap opens your own AI (Claude or ChatGPT) with a prompt already typed in.
 2. Your AI uses its memory of you to reply with a single line of JSON.
 3. Paste it back. The page turns it into story slides: prompt count, politeness index, top topics, top genre, rush hour, recurring request, most chaotic prompt, your **Vibe Coder Personality Type** (16 types), a 2027 prophecy and a share card.
