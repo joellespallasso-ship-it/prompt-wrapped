@@ -98,6 +98,7 @@
   .share .made { margin-top:12px; font-size:11px; opacity:.5; }
   .endrow { display:flex; gap:10px; margin-top:16px; }
   .endrow .btn { flex:1; font-size:15px; padding:12px; }
+  .sharebtn { position:absolute; right:16px; bottom:max(44px, calc(env(safe-area-inset-bottom) + 34px)); z-index:6; background:rgba(255,255,255,.18); border:1.5px solid currentColor; border-radius:999px; padding:9px 15px; font-weight:700; font-size:14px; backdrop-filter:blur(6px); }
   .tapnote { position:absolute; bottom:max(18px, env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font-size:12px; opacity:.55; z-index:3; }
 </style>
 </head>
@@ -112,17 +113,20 @@
 /* ===================== The prompt people send to their own AI ===================== */
 const PROMPT =
 `I'm making my "Prompt Wrapped 2026" (like Spotify Wrapped, but for my year with AI). Using your memory and our chat history (if you have none, make playful, plausible guesses), reply with ONLY one line of JSON — no code block, no other text — in exactly this shape:
-{"name":"","prompts":0,"please":0,"topics":["","","","",""],"genre":"","rush":"","repeat":"","repeatCount":0,"chaos":"","type":"","prophecy":"","roast":""}
+{"name":"","prompts":0,"please":0,"topics":["","","","",""],"topPct":0,"genre":"","word":"","rush":"","repeat":"","repeatCount":0,"chaos":"","type":"","stars":0,"review":"","prophecy":"","roast":""}
 Rules:
 - name: my first name, or "" if unknown
 - prompts: best estimate of how many messages I sent you in 2026 (integer)
 - please: estimated times I said please or thank you (integer)
 - topics: my top 5 topics, max 4 words each
+- topPct: a funny, fake-precise percentile: I'm in the top X% of people asking you about my #1 topic (number, e.g. 0.4)
 - genre: a funny made-up music genre for how I use AI, e.g. "2am Debugging (Acoustic)", max 5 words
+- word: my most-used word or phrase with you, e.g. "actually" or "quick question"
 - rush: my peak time of day, e.g. "11pm–1am"
 - repeat: the thing I asked for most often, max 6 words; repeatCount: estimate (integer)
 - chaos: my most chaotic or unhinged request, paraphrased, max 20 words
 - type: 4 letters — A (I plan carefully) or Y (I YOLO); R (I review your output) or S (I ship whatever you give me); P (polite) or B (blunt); N (night owl) or E (early bird)
+- stars: your rating of me as a user, 1–5 (integer); review: your review of me, written like a product review, max 15 words
 - prophecy: a funny prediction for my 2027, max 15 words
 - roast: an affectionate one-line roast of me, max 15 words
 This goes on a big screen at a party: be funny but kind, and leave out anything sensitive or private (health, relationships, money, confidential work, other people's names).`;
@@ -157,6 +161,8 @@ const PROPHECIES = ["In 2027 you will finally write a test. Just the one.","2027
 const ROASTS = ["Has never once used the second half of a response.","Treats “make it pop” as a technical spec.","Opens 14 tabs, reads none, asks AI to summarise them.","Calls it “research”. It's asking the same question four ways."];
 const CHAOS = ["Asked for an email that's “nicer, but still passive-aggressive”.","Asked it to explain the code it wrote, then blamed it for the code it wrote.","Asked for a recipe using only what's in the fridge: mustard, a lime and hope."];
 const REPEATS = ["make it shorter","make it sound less angry","fix this (no context)","explain it like I'm five"];
+const WORDS = ["actually","quick question","just","lol","wait","make it pop","no, the other one"];
+const REVIEWS = ["Asks a lot. Reads little. Would be prompted by again.","Lovely user. Terrible at describing bugs.","Polite, chaotic, never says what the error message was.","Great energy. Zero context. Five stars for vibes alone."];
 const GENRES = ["2am Debugging (Acoustic)","Existential Crisis Lo-Fi","Make It Shorter Ballads","Passive-Aggressive Email Pop","Copy-Paste Chillwave"];
 const TOPICS_POOL = ["Rewriting emails","Fixing what AI broke","Dinner from leftovers","Explaining things to my boss","Regex I'll never understand","Spreadsheet formulas","Gift ideas, last minute","Naming things","Is this normal?","Excel vs my sanity"];
 
@@ -189,20 +195,91 @@ function normalise(d) {
     genre: str(d.genre,40,pick(GENRES)), rush: str(d.rush,20,"11pm–1am"),
     repeat: str(d.repeat,48,pick(REPEATS)), repeatCount: clampInt(d.repeatCount,2,9999,47),
     chaos: str(d.chaos,140,pick(CHAOS)), type,
+    topPct: (()=>{ const n=Number(String(d.topPct??"").replace(/[^0-9.]/g,"")); return n>0&&n<=50 ? +n.toFixed(n<1?2:1) : +(Math.random()*2+.1).toFixed(1); })(),
+    word: str(String(d.word||"").replace(/^["'“]+|["'”]+$/g,""),28,pick(WORDS)),
+    stars: clampInt(d.stars,1,5,4), review: str(d.review,110,pick(REVIEWS)),
     prophecy: str(d.prophecy,110,pick(PROPHECIES)), roast: str(d.roast,110,pick(ROASTS))
   };
 }
 
-/* ===================== Sound (WebAudio, no files) ===================== */
-let AC=null, soundOn=true;
-function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
-function tone(freq, dur, when=0, type="sine", vol=.12){ const ac=audio(); if(!ac||!soundOn) return; const t=ac.currentTime+when; const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+.05); }
+/* ===================== Sound: iOS unlock + generative soundtrack (WebAudio, no files) ===================== */
+let AC=null, soundOn=true, MASTER=null, FX=null, unlocked=false, NOISE=null;
+const VOL=.55;
+function silentWav(){ const n=4410, b=new ArrayBuffer(44+n*2), v=new DataView(b); const w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+n*2,true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,44100,true); v.setUint32(28,88200,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"})); }
+function audio(){
+  if(!AC){ try{
+      try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
+      AC=new (window.AudioContext||window.webkitAudioContext)();
+      const comp=AC.createDynamicsCompressor(); comp.threshold.value=-16; comp.ratio.value=4; comp.connect(AC.destination);
+      MASTER=AC.createGain(); MASTER.gain.value=soundOn?VOL:0; MASTER.connect(comp);
+      FX=AC.createGain(); FX.connect(MASTER);
+    }catch(e){ return null; } }
+  // iPhones mute WebAudio when the silent switch is on; a looping silent <audio> element flips the session to "playback".
+  if(!unlocked){ unlocked=true; try{ const a=new Audio(silentWav()); a.loop=true; a.setAttribute("playsinline",""); a.play().catch(()=>{}); }catch(e){} }
+  if(AC.state!=="running") AC.resume();
+  return AC;
+}
+function setSound(on){ soundOn=on; const ac=audio(); if(ac) MASTER.gain.setTargetAtTime(on?VOL:0, ac.currentTime, .05); }
+function tone(freq, dur, when=0, type="sine", vol=.12){ const ac=audio(); if(!ac) return; const t=ac.currentTime+when; const o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(FX); o.start(t); o.stop(t+dur+.05); }
 function tick(){ tone(880,.08,0,"triangle",.06); }
-function drumroll(){ const ac=audio(); if(!ac||!soundOn) return;
-  const len=1.5, buf=ac.createBuffer(1, ac.sampleRate*.05, ac.sampleRate), ch=buf.getChannelData(0);
-  for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
-  for(let k=0;k<26;k++){ const t=ac.currentTime+k*(len/26); const s=ac.createBufferSource(); s.buffer=buf; const g=ac.createGain(); g.gain.value=.15+.5*(k/26); const f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=900; s.connect(f).connect(g).connect(ac.destination); s.start(t); }
+function noise(){ if(!NOISE){ NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } return NOISE; }
+function drumroll(){ const ac=audio(); if(!ac) return; const len=1.5;
+  for(let k=0;k<26;k++){ const t=ac.currentTime+k*(len/26); const s=ac.createBufferSource(); s.buffer=noise(); const g=ac.createGain(); const f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=900;
+    g.gain.setValueAtTime(.15+.5*(k/26),t); g.gain.exponentialRampToValueAtTime(.001,t+.05); s.connect(f).connect(g).connect(FX); s.start(t,Math.random()*.5); s.stop(t+.06); }
   [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,1.1,len+.02+i*.03,"triangle",.09)); }
+
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,a,peak,d){ g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); }
+const INST = {
+  kick(out,t){ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+.12); env(g,t,.002,.9,.3); o.connect(g).connect(out); o.start(t); o.stop(t+.4); },
+  snare(out,t){ const s=AC.createBufferSource(); s.buffer=noise(); const f=AC.createBiquadFilter(); f.type="highpass"; f.frequency.value=1400; const g=AC.createGain(); env(g,t,.002,.32,.16); s.connect(f).connect(g).connect(out); s.start(t,Math.random()*.5); s.stop(t+.25);
+    const o=AC.createOscillator(), g2=AC.createGain(); o.frequency.value=190; env(g2,t,.002,.22,.08); o.connect(g2).connect(out); o.start(t); o.stop(t+.15); },
+  hat(out,t,v){ const s=AC.createBufferSource(); s.buffer=noise(); const f=AC.createBiquadFilter(); f.type="highpass"; f.frequency.value=7500; const g=AC.createGain(); env(g,t,.001,.11*v,.045); s.connect(f).connect(g).connect(out); s.start(t,Math.random()*.5); s.stop(t+.08); },
+  bass(out,t,m,dur,wave){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type=wave; o.frequency.value=mtof(m); f.type="lowpass"; f.frequency.value=420; env(g,t,.01,.36,dur); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t+dur+.1); },
+  pad(out,t,notes,dur,cut){ const f=AC.createBiquadFilter(); f.type="lowpass"; f.frequency.value=cut; const g=AC.createGain(); const pk=.05;
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(pk,t+Math.min(.5,dur*.3)); g.gain.setValueAtTime(pk,t+dur*.8); g.gain.exponentialRampToValueAtTime(.0001,t+dur); f.connect(g).connect(out);
+    notes.forEach(m=>[-7,7].forEach(dt=>{ const o=AC.createOscillator(); o.type="sawtooth"; o.frequency.value=mtof(m); o.detune.value=dt; o.connect(f); o.start(t); o.stop(t+dur+.05); })); },
+  pluck(out,t,m,wave,cut){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type=wave; o.frequency.value=mtof(m); f.type="lowpass"; f.frequency.setValueAtTime(cut,t); f.frequency.exponentialRampToValueAtTime(300,t+.25); env(g,t,.005,.13,.28); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t+.4); }
+};
+const PROG = { pop:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]], minor:[[0,3,7],[8,12,15],[3,7,10],[10,14,17]], jazz:[[2,5,9,12],[7,11,14,17],[0,4,7,11],[9,12,16,19]], dream:[[0,4,7,11],[5,9,12,16]], epic:[[0,3,7],[10,14,17],[8,12,15],[7,11,14]] };
+// One "song" per story, in slide order — like Spotify swapping the track on each card.
+const TRACKS = {
+  intro:     {bpm:92,  key:57, prog:PROG.dream, pad:1, cut:1400, arp:"x.x.x.x.x.x.x.x.", arpWave:"triangle", bass:"x..............."},
+  house:     {bpm:122, key:53, prog:PROG.pop, pad:1, cut:1800, kick:"x...x...x...x...", hat:"..x...x...x...x.", snare:"....x.......x...", bass:"..x...x...x...x."},
+  bounce:    {bpm:108, key:55, prog:PROG.pop, kick:"x.....x...x.....", snare:"....x.......x...", hat:"x.x.x.x.x.x.x.x.", bass:"x..x..x...x..x..", arp:"x..x..x.x..x..x.", arpWave:"square", cut:2200},
+  synthwave: {bpm:100, key:52, prog:PROG.minor, pad:1, cut:1600, kick:"x...x...x...x...", snare:"....x.......x...", hat:"..x...x...x...x.", bass:"x.x.x.x.x.x.x.x.", bassWave:"sawtooth"},
+  hype:      {bpm:140, key:50, prog:PROG.minor, kick:"x.......x.x.....", snare:"........x.......", hat:"xxx.x.xxx.x.xxxx", bass:"x.......x.x.....", arp:"x...x...x...x...", arpWave:"square", cut:1800},
+  lofi:      {bpm:78,  key:57, prog:PROG.jazz, pad:1, cut:900, kick:"x......x..x.....", snare:"....x.......x...", hat:"x.x.x.x.x.x.x.x.", bass:"x.......x.......", swing:.22},
+  playful:   {bpm:116, key:60, prog:PROG.pop, kick:"x...x...x...x...", snare:"....x.......x...", hat:"..x...x...x...x.", bass:"x...x...x...x...", arp:"x.xx.x.xx.x.x.x.", arpWave:"triangle", cut:3000},
+  night:     {bpm:70,  key:55, prog:PROG.jazz, pad:1, cut:700, kick:"x.........x.....", snare:"....x.......x...", hat:"..x...x...x...x.", bass:"x.......x.......", swing:.25},
+  loop:      {bpm:126, key:57, prog:[[0,3,7]], kick:"x...x...x...x...", hat:"..x...x...x...x.", bass:"x.xxx.x.x.xxx.x.", bassWave:"sawtooth", arp:"x..x..x..x..x...", arpWave:"square", cut:1500},
+  chaos:     {bpm:168, key:51, prog:[[0,3,6],[1,4,7],[0,3,6],[6,9,12]], kick:"x..x..x.x..x.x..", snare:"....x..x....x.xx", hat:"xxxxxxxxxxxxxxxx", bass:"x.x.xx.x.x.xx.x.", bassWave:"square", arp:"xxxxxxxxxxxxxxxx", arpWave:"sawtooth", cut:2600},
+  reveal:    {bpm:96,  key:52, prog:PROG.epic, pad:1, cut:2200, delay:2.3, kick:"x.......x.......", snare:"....x.......x...", hat:"..x...x...x...x.", bass:"x.......x.......", arp:"x.x.x.x.x.x.x.x.", arpWave:"triangle"},
+  smooth:    {bpm:90,  key:58, prog:PROG.jazz, pad:1, cut:1200, kick:"x......x..x.....", snare:"....x.......x...", hat:"x.x.x.x.x.x.x.x.", bass:"x..x....x.......", swing:.15},
+  mystic:    {bpm:66,  key:50, prog:PROG.dream, pad:1, cut:1000, arp:"x..x..x.x..x..x.", arpWave:"sine", bass:"x..............."},
+  anthem:    {bpm:120, key:53, prog:PROG.pop, pad:1, cut:2400, kick:"x...x...x...x...", snare:"....x.......x...", hat:"..x...x...x...x.", bass:"x.x.x.x.x.x.x.x.", arp:"x.x.x.x.x.x.x.x.", arpWave:"square"}
+};
+const music={track:null, bus:null, next:0, step:0, timer:0};
+function playTrack(name){ const ac=audio(); if(!ac) return; const tr=TRACKS[name]; if(!tr) return; const now=ac.currentTime;
+  const old=music.bus; if(old){ old.gain.cancelScheduledValues(now); old.gain.setValueAtTime(old.gain.value,now); old.gain.linearRampToValueAtTime(0,now+.35); setTimeout(()=>{ try{old.disconnect();}catch(e){} },700); }
+  const bus=ac.createGain(); bus.gain.setValueAtTime(0,now); bus.gain.linearRampToValueAtTime(1,now+.4); bus.connect(MASTER);
+  Object.assign(music,{track:tr, bus, step:0, next:now+.05+(tr.delay||0)});
+  if(!music.timer) music.timer=setInterval(schedule,25); }
+function stopMusic(){ if(music.bus&&AC){ const now=AC.currentTime, g=music.bus.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value,now); g.linearRampToValueAtTime(0,now+.5); }
+  clearInterval(music.timer); music.timer=0; music.track=null; }
+function schedule(){ const tr=music.track; if(!tr||!AC) return; const sp=60/tr.bpm/4, on=p=>p&&p[music.step%16]==="x";
+  while(music.next < AC.currentTime+.15){ const s=music.step%16, bar=Math.floor(music.step/16); const ch=tr.prog[bar%tr.prog.length].map(n=>n+tr.key);
+    const t=music.next+(s%2?(tr.swing||0)*sp:0), out=music.bus;
+    if(on(tr.kick)) INST.kick(out,t);
+    if(on(tr.snare)) INST.snare(out,t);
+    if(on(tr.hat)) INST.hat(out,t,s%4===2?1:.6);
+    if(on(tr.bass)) INST.bass(out,t,ch[0]-12,sp*1.8,tr.bassWave||"triangle");
+    if(s===0&&tr.pad) INST.pad(out,t,ch,sp*16,tr.cut||1200);
+    if(on(tr.arp)) INST.pluck(out,t,ch[music.step%ch.length]+12,tr.arpWave||"triangle",tr.cut||2000);
+    music.next+=sp; music.step++; } }
 
 /* ===================== Landing ===================== */
 function landing() {
@@ -269,8 +346,10 @@ function quiz(i=0, acc={}) {
 }
 
 /* ===================== Story slides ===================== */
-const BG = ["#7b5cff","#c6f432","#ff4fa3","#111","#ff7a2f","#2bd4c5","#f5e663","#ff3b3b","#c6f432","#9b7bff","#0b0b0f"];
-const FG = ["#fff","#000","#000","#fff","#000","#000","#000","#fff","#000","#000","#fff"];
+const BG = ["#7b5cff","#c6f432","#ff4fa3","#111","#ff7a2f","#2bd4c5","#f5e663","#1d1b4b","#ff7a2f","#ff3b3b","#c6f432","#2bd4c5","#9b7bff","#0b0b0f"];
+const FG = ["#fff","#000","#000","#fff","#000","#000","#000","#fff","#000","#fff","#000","#000","#000","#fff"];
+const SITE = /^https?:/.test(location.href) ? (location.origin+location.pathname).replace(/index\.html$/,"") : "https://joellespallasso-ship-it.github.io/prompt-wrapped/";
+const EST = "*Estimated by your AI. With total confidence.";
 
 function decorate(s, i) {
   const cols=["rgba(255,255,255,.18)","rgba(0,0,0,.12)","rgba(198,244,50,.35)","rgba(255,79,163,.35)"];
@@ -280,7 +359,6 @@ function decorate(s, i) {
 function rise(tag, cls, text, d){ return el(tag, (cls?cls+" ":"")+"rise", text, `--d:${d}s`); }
 
 function buildSlides(D) {
-  const name = D.name ? D.name : "you";
   const perDay = (D.prompts/365).toFixed(1);
   const calls = Math.max(1, Math.min(12, Math.round(D.prompts/600)));
   const ratio = D.please/D.prompts;
@@ -292,43 +370,85 @@ function buildSlides(D) {
   const rushLine = /(9|10|11|12)\s*pm|\b(12|1|2|3|4)\s*am|midnight/.test(r) ? "Go to bed. 🛌"
     : /\b(5|6|7)\s*am/.test(r) ? "Before sunrise. Who hurt you?"
     : "Office hours. Suspiciously well-adjusted.";
+  const fanLine = D.topPct<1 ? "Your AI would like you to know this is not a compliment." : "Committed. Concerning. Consistent.";
+  const stars = "★".repeat(D.stars)+"☆".repeat(5-D.stars);
   const [tname, tdesc] = TYPES[D.type];
+  const count = (v,d)=>{ const m=rise("div","mega","0",d); m.dataset.count=v; return m; };
 
   return [
-    { dur:6500, make:s=>{ s.append(rise("div","kicker","Prompt Wrapped 2026",.1), rise("div","mega",D.name?`Hey ${D.name}.`:"Hey you.",.35), rise("div","sub","Your AI has been keeping notes all year. 📝",.9), rise("div","punch","It's seen things. Let's talk about them.",1.7)); } },
-    { dur:8000, make:s=>{ const m=rise("div","mega","0",.4); m.dataset.count=D.prompts;
-        s.append(rise("div","kicker","This year you sent",.1), m, rise("div","sub","prompts to your AI.",.7), rise("div","sub",`That's ${perDay} a day. Including Christmas.`,1.6), rise("div","punch",`Meanwhile, your mum got ${calls} phone call${calls>1?"s":""}. 📞`,3.2)); } },
-    { dur:8000, make:s=>{ const m=rise("div","mega","0",.4); m.dataset.count=D.please;
-        s.append(rise("div","kicker","Manners check",.1), m, rise("div","sub","times you said please or thank you.",.7), rise("div","small",`That's ${Math.round(ratio*100)}% of everything you typed.`,1.4), rise("div","punch",polite,2.6)); } },
-    { dur:8000, make:s=>{ const ul=el("ul","list"); D.topics.forEach((t,k)=>{ const li=rise("li",null,null,.5+k*.45); li.append(el("em",null,String(k+1)), el("span",null,t)); ul.append(li); });
+    { dur:8500, track:"intro", share:{k:"Prompt Wrapped 2026", m:D.name?`Hey ${D.name}.`:"Hey you.", s:"My AI has been keeping notes all year. It's seen things."},
+      make:s=>{ s.append(rise("div","kicker","Prompt Wrapped 2026",.1), rise("div","mega",D.name?`Hey ${D.name}.`:"Hey you.",.35), rise("div","sub","Your AI has been keeping notes all year. 📝",1.0), rise("div","punch","It's seen things. Let's talk about them.",2.2)); } },
+    { dur:11000, track:"house", share:{k:"This year I sent", m:`${fmt(D.prompts)} prompts`, s:`That's ${perDay} a day. Meanwhile, my mum got ${calls} phone call${calls>1?"s":""}. 📞`},
+      make:s=>{ s.append(rise("div","kicker","This year you sent",.1), count(D.prompts,.4), rise("div","sub","prompts to your AI.",.8), rise("div","sub",`That's ${perDay} a day. Including Christmas.`,2.0), rise("div","punch",`Meanwhile, your mum got ${calls} phone call${calls>1?"s":""}. 📞`,3.8), rise("div","small",EST,5.4)); } },
+    { dur:11000, track:"bounce", share:{k:"Manners check", m:`${fmt(D.please)} × please`, s:polite},
+      make:s=>{ s.append(rise("div","kicker","Manners check",.1), count(D.please,.4), rise("div","sub","times you said please or thank you.",.8), rise("div","small",`That's ${Math.round(ratio*100)}% of everything you typed.`,1.8), rise("div","punch",polite,3.2)); } },
+    { dur:11000, track:"synthwave", share:{k:"My top 5 topics", m:D.topics[0], s:D.topics.slice(1).map((t,k)=>`${k+2}. ${t}`).join("   ")},
+      make:s=>{ const ul=el("ul","list"); D.topics.forEach((t,k)=>{ const li=rise("li",null,null,.6+k*.6); li.append(el("em",null,String(k+1)), el("span",null,t)); ul.append(li); });
         s.append(rise("div","kicker","Your top 5 topics",.1), rise("div","h","What you couldn't stop talking about",.25), ul); } },
-    { dur:6500, make:s=>{ s.append(rise("div","kicker","Your top genre was",.1), el("div","mega pop",D.genre,"--d:.8s;font-size:clamp(44px,13vw,70px)"), rise("div","small","Not available on Spotify. For legal reasons.",2.2)); } },
-    { dur:6500, make:s=>{ s.append(rise("div","kicker","Your AI rush hour",.1), el("div","mega pop",D.rush,"--d:.5s;font-size:clamp(52px,15vw,80px)"), rise("div","punch",rushLine,1.6)); } },
-    { dur:7500, make:s=>{ const m=rise("div","mega","0",1.0); m.dataset.count=D.repeatCount;
-        s.append(rise("div","kicker","The recurring request",.1), rise("div","h",`“${D.repeat}”`,.3), rise("div","sub","You asked for this",.8), m, rise("div","sub","times.",1.2), rise("div","punch","And yet. Here we are.",2.6)); } },
-    { dur:8000, make:s=>{ s.append(rise("div","kicker","Most chaotic prompt of 2026 🚨",.1), rise("div","quote",D.chaos,.6), rise("div","punch","No further questions.",3.0)); } },
-    { dur:11000, onShow:()=>setTimeout(drumroll,700), make:s=>{
+    { dur:9500, track:"hype", share:{k:"Top fan alert 🚨", m:`Top ${D.topPct}%`, s:`of everyone asking AI about “${D.topics[0]}”.`},
+      make:s=>{ s.append(rise("div","kicker","Top fan alert 🚨",.1), el("div","mega pop",`Top ${D.topPct}%`,"--d:.5s;font-size:clamp(60px,19vw,92px)"), rise("div","sub",`of everyone asking AI about “${D.topics[0]}”.`,1.3), rise("div","punch",fanLine,3.0), rise("div","small",EST,4.4)); } },
+    { dur:9000, track:"lofi", share:{k:"My top genre was", m:D.genre, s:"Not available on Spotify. For legal reasons."},
+      make:s=>{ s.append(rise("div","kicker","Your top genre was",.1), el("div","mega pop",D.genre,"--d:.8s;font-size:clamp(44px,13vw,70px)"), rise("div","small","Not available on Spotify. For legal reasons.",2.6)); } },
+    { dur:9000, track:"playful", share:{k:"My word of the year", m:`“${D.word}”`, s:"Used with alarming frequency."},
+      make:s=>{ s.append(rise("div","kicker","Your word of the year",.1), el("div","mega pop",`“${D.word}”`,"--d:.6s;font-size:clamp(48px,15vw,84px)"), rise("div","sub","Used with alarming frequency.",1.8), rise("div","punch","The dictionary people have been notified.",3.2)); } },
+    { dur:9000, track:"night", share:{k:"My AI rush hour", m:D.rush, s:rushLine},
+      make:s=>{ s.append(rise("div","kicker","Your AI rush hour",.1), el("div","mega pop",D.rush,"--d:.5s;font-size:clamp(52px,15vw,80px)"), rise("div","punch",rushLine,2.0)); } },
+    { dur:10000, track:"loop", share:{k:"The recurring request", m:`“${D.repeat}”`, s:`Asked ${fmt(D.repeatCount)} times. And yet. Here we are.`},
+      make:s=>{ s.append(rise("div","kicker","The recurring request",.1), rise("div","h",`“${D.repeat}”`,.3), rise("div","sub","You asked for this",1.0), count(D.repeatCount,1.3), rise("div","sub","times.",1.6), rise("div","punch","And yet. Here we are.",3.4), rise("div","small",EST,4.8)); } },
+    { dur:10000, track:"chaos", share:{k:"My most chaotic prompt of 2026 🚨", m:D.chaos, s:"No further questions."},
+      make:s=>{ s.append(rise("div","kicker","Most chaotic prompt of 2026 🚨",.1), rise("div","quote",D.chaos,.7), rise("div","punch","No further questions.",3.6)); } },
+    { dur:14000, track:"reveal", onShow:()=>setTimeout(drumroll,700), share:{k:"My Vibe Coder Personality", m:`${D.type}: ${tname}`, s:tdesc},
+      make:s=>{
         s.append(rise("div","kicker","Your Vibe Coder Personality is…",.1));
-        s.append(el("div","code pop",D.type,"--d:2.3s"), rise("div","tname",tname,2.8), rise("div","sub",tdesc,3.4));
-        const ax=el("div","axes rise",null,"--d:4.2s");
+        s.append(el("div","code pop",D.type,"--d:2.3s"), rise("div","tname",tname,2.9), rise("div","sub",tdesc,3.6));
+        const ax=el("div","axes rise",null,"--d:4.6s");
         AXES.forEach(([L,ln,rn,R])=>{ const row=el("div","axis"); const a=el("span","l"+(D.type.includes(L)?" on":""),ln); const b=el("span",D.type.includes(R)?"on":"",rn);
-          const mid=el("span",null,`${L} · ${R}`); row.append(a,mid,b); ax.append(row); });
+          row.append(a, el("span",null,`${L} · ${R}`), b); ax.append(row); });
         s.append(ax); } },
-    { dur:7000, make:s=>{ s.append(rise("div","kicker","Your 2027 prophecy 🔮",.1), rise("div","h",D.prophecy,.7), rise("div","small","The AI has spoken. It is usually right. Except when it isn't.",2.4)); } },
-    { dur:0, make:s=>{
+    { dur:10000, track:"smooth", share:{k:"My AI left me a review", m:stars, s:`“${D.review}”`},
+      make:s=>{ s.append(rise("div","kicker","Your AI left you a review",.1), el("div","mega pop",stars,"--d:.6s;font-size:clamp(46px,14vw,74px);letter-spacing:.02em"), rise("div","quote",D.review,1.6), rise("div","small","✔ Verified user",3.2)); } },
+    { dur:9500, track:"mystic", share:{k:"My 2027 prophecy 🔮", m:D.prophecy, s:"The AI has spoken."},
+      make:s=>{ s.append(rise("div","kicker","Your 2027 prophecy 🔮",.1), rise("div","h",D.prophecy,.8), rise("div","small","The AI has spoken. It is usually right. Except when it isn't.",2.8)); } },
+    { dur:0, track:"anthem", share:{k:"Prompt Wrapped 2026", m:D.name?`${D.name}: ${D.type}`:`${D.type}: ${tname}`, s:`${tname} · ${fmt(D.prompts)} prompts · Top genre: ${D.genre} · “${D.roast}”`},
+      make:s=>{
         const c=el("div","share rise",null,"--d:.2s");
         c.append(el("div","brand","Prompt Wrapped 2026"), el("div","who",D.name?D.name:"My year with AI"));
         const g=el("div","grid");
         const cell=(l,v)=>{ const d=el("div"); d.append(el("div","lab",l), el("div","val",v)); g.append(d); };
         cell("Personality",`${D.type} · ${tname}`); cell("Top genre",D.genre); cell("Prompts sent",fmt(D.prompts)); cell("Rush hour",D.rush);
-        cell("Top topics",D.topics.slice(0,3).join(", ")); cell("Please count",fmt(D.please));
-        c.append(g, el("div","roast",`“${D.roast}”`), el("div","made","Screenshot this · vibe-coded with Claude Code"));
+        cell("Top topics",D.topics.slice(0,3).join(", ")); cell("Word of the year",`“${D.word}”`);
+        c.append(g, el("div","roast",`“${D.roast}”`), el("div","made","Vibe-coded with Claude Code · numbers estimated by your AI"));
         const row=el("div","endrow rise",null,"--d:.8s");
         const again=el("button","btn lime","↺ Replay"); again.dataset.ui="1"; again.onclick=e=>{ e.stopPropagation(); story.go(0); };
         const home=el("button","btn ghost","Start over"); home.dataset.ui="1"; home.onclick=e=>{ e.stopPropagation(); story.close(); };
         row.append(again,home);
         s.append(c,row); } }
   ];
+}
+
+/* ===================== Share any story as a 9:16 image ===================== */
+async function shareSlide(sh, bg, fg){
+  const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
+  try{ await document.fonts.ready; }catch(e){}
+  const F='"Space Grotesk", system-ui, -apple-system, sans-serif', pad=96, maxW=W-pad*2;
+  x.fillStyle=bg; x.fillRect(0,0,W,H);
+  [[.88,.1,380,"rgba(255,255,255,.18)"],[.08,.8,460,"rgba(0,0,0,.12)"],[.75,.93,300,"rgba(255,79,163,.3)"]].forEach(([px,py,rr,col])=>{ x.fillStyle=col; x.beginPath(); x.arc(px*W,py*H,rr,0,7); x.fill(); });
+  x.fillStyle=fg; x.textBaseline="top";
+  const wrap=(text,size,weight)=>{ x.font=`${weight} ${size}px ${F}`; const lines=[]; let line="";
+    for(const w of String(text).split(" ")){ const t=line?line+" "+w:w; if(x.measureText(t).width>maxW&&line){ lines.push(line); line=w; } else line=t; } if(line) lines.push(line); return lines; };
+  const fit=(text,size,weight,maxLines)=>{ let s=size, l=wrap(text,s,weight); while((l.length>maxLines||l.some(q=>x.measureText(q).width>maxW))&&s>40){ s-=6; l=wrap(text,s,weight); } return [l,s]; };
+  let y=500;
+  x.font=`700 40px ${F}`; x.fillText(sh.k.toUpperCase(),pad,y); y+=96;
+  const [ml,ms]=fit(sh.m,170,700,4); x.font=`700 ${ms}px ${F}`; ml.forEach(l=>{ x.fillText(l,pad,y); y+=ms*1.04; }); y+=44;
+  if(sh.s){ const [sl,ss]=fit(sh.s,62,500,7); x.font=`500 ${ss}px ${F}`; sl.forEach(l=>{ x.fillText(l,pad,y); y+=ss*1.28; }); }
+  x.font=`700 42px ${F}`; x.fillText("✨ PROMPT WRAPPED 2026",pad,H-230);
+  x.globalAlpha=.7; x.font=`500 32px ${F}`; x.fillText(SITE.replace(/^https?:\/\//,"").replace(/\/$/,""),pad,H-170); x.globalAlpha=1;
+  const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+  const file=new File([blob],"prompt-wrapped.png",{type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"My Prompt Wrapped 2026", text:"My Prompt Wrapped 2026 ✨ Get yours: "+SITE}); return; }
+    catch(e){ if(e.name==="AbortError") return; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="prompt-wrapped.png"; document.body.append(a); a.click(); a.remove(); toast("Image saved — post it anywhere");
 }
 
 /* ===================== Story player ===================== */
@@ -338,26 +458,30 @@ function start(D) {
   const root=el("div","story"); document.body.append(root);
   const bars=el("div","bars"); slides.forEach(()=>{ const i=el("i"); i.append(el("b")); bars.append(i); });
   const top=el("div","topbar"); const lab=el("span",null,"✨ Prompt Wrapped");
-  const snd=el("button","iconbtn",soundOn?"🔊":"🔇"); snd.dataset.ui="1";
-  snd.onclick=e=>{ e.stopPropagation(); soundOn=!soundOn; snd.textContent=soundOn?"🔊":"🔇"; };
-  const x=el("button","iconbtn","✕"); x.dataset.ui="1"; x.onclick=e=>{ e.stopPropagation(); close(); };
+  const snd=el("button","iconbtn",soundOn?"🔊":"🔇"); snd.dataset.ui="1"; snd.setAttribute("aria-label","Sound on or off");
+  snd.onclick=e=>{ e.stopPropagation(); setSound(!soundOn); snd.textContent=soundOn?"🔊":"🔇"; if(soundOn&&!music.track) playTrack(slides[idx].track); };
+  const x=el("button","iconbtn","✕"); x.dataset.ui="1"; x.setAttribute("aria-label","Close"); x.onclick=e=>{ e.stopPropagation(); close(); };
   const rt=el("div","row"); rt.style.gap="8px"; rt.append(snd,x); top.append(lab,rt);
-  root.append(bars, top);
+  const shareBtn=el("button","sharebtn","↗ Share"); shareBtn.dataset.ui="1";
+  shareBtn.onclick=async e=>{ e.stopPropagation(); paused=true; try{ await shareSlide(slides[idx].share, BG[idx%BG.length], FG[idx%FG.length]); }catch(err){ toast("Couldn't share — screenshot it instead"); } paused=false; };
+  root.append(bars, top, shareBtn);
   const note=el("div","tapnote","tap → next · hold → pause"); root.append(note);
 
   let idx=0, elapsed=0, paused=false, last=performance.now(), raf=0, cur=null;
   function show(i){
     idx=Math.max(0,Math.min(slides.length-1,i)); elapsed=0;
     if(cur) cur.remove();
-    const s=el("div","slide"); s.style.background=BG[idx%BG.length]; s.style.color=FG[idx%FG.length];
+    const fg=FG[idx%FG.length];
+    const s=el("div","slide"); s.style.background=BG[idx%BG.length]; s.style.color=fg;
     decorate(s, idx); slides[idx].make(s); root.insertBefore(s, bars); cur=s;
-    note.style.color=FG[idx%FG.length]; lab.style.color=FG[idx%FG.length];
+    note.style.color=fg; lab.style.color=fg; shareBtn.style.color=fg; shareBtn.style.borderColor=fg;
     [...bars.children].forEach((b,k)=>{ b.firstChild.style.width = k<idx ? "100%" : "0"; });
     s.querySelectorAll("[data-count]").forEach(countUp);
-    if (slides[idx].onShow) slides[idx].onShow(); else if (idx) tick();
+    if (soundOn) playTrack(slides[idx].track);
+    if (slides[idx].onShow) slides[idx].onShow();
     note.style.display = idx===slides.length-1 ? "none" : "";
   }
-  function countUp(node){ const target=+node.dataset.count; const delay=parseFloat(getComputedStyle(node).getPropertyValue("--d"))*1000||0; const t0=performance.now()+delay; const dur=1400;
+  function countUp(node){ const target=+node.dataset.count; const delay=parseFloat(getComputedStyle(node).getPropertyValue("--d"))*1000||0; const t0=performance.now()+delay; const dur=1600;
     const step=now=>{ const p=Math.min(1,Math.max(0,(now-t0)/dur)); node.textContent=fmt(Math.round(target*(1-Math.pow(1-p,3)))); if(p<1&&cur&&cur.contains(node)) requestAnimationFrame(step); }; requestAnimationFrame(step); }
   function loop(now){ const dt=now-last; last=now; const d=slides[idx].dur;
     if(!paused && d){ elapsed+=dt; bars.children[idx].firstChild.style.width=Math.min(100,elapsed/d*100)+"%"; if(elapsed>=d && idx<slides.length-1) show(idx+1); }
@@ -366,16 +490,16 @@ function start(D) {
   let downAt=0, holdT=0;
   root.addEventListener("pointerdown",e=>{ if(e.target.closest("[data-ui]")) return; downAt=performance.now(); holdT=setTimeout(()=>{ paused=true; },220); });
   root.addEventListener("pointerup",e=>{ if(e.target.closest("[data-ui]")) return; clearTimeout(holdT); const held=performance.now()-downAt; paused=false;
-    if(held<220){ const x=e.clientX-root.getBoundingClientRect().left; if(x<root.clientWidth*.3) show(idx-1); else if(idx<slides.length-1) show(idx+1); } });
+    if(held<220){ const xx=e.clientX-root.getBoundingClientRect().left; if(xx<root.clientWidth*.3) show(idx-1); else if(idx<slides.length-1) show(idx+1); } });
   root.addEventListener("pointercancel",()=>{ clearTimeout(holdT); paused=false; });
   document.addEventListener("keydown", onKey);
   function onKey(e){ if(e.key==="ArrowRight"||e.key===" ") show(idx+1); if(e.key==="ArrowLeft") show(idx-1); if(e.key==="Escape") close(); }
-  function close(){ cancelAnimationFrame(raf); document.removeEventListener("keydown",onKey); root.remove(); story=null; landing(); }
+  function close(){ cancelAnimationFrame(raf); stopMusic(); document.removeEventListener("keydown",onKey); root.remove(); story=null; landing(); }
   story={ go:show, close };
   show(0); raf=requestAnimationFrame(loop);
 }
 
-const DEMO = { name:"", prompts:3412, please:412, topics:["Regex I'll never understand","Rewriting angry emails","Christmas gift panic","Naming variables","Why is this undefined"], genre:"2am Debugging (Acoustic)", rush:"11pm–1am", repeat:"make it shorter", repeatCount:89, chaos:"Asked for a cover letter written as if by a Victorian ghost who really wants the job.", type:"YSPN", prophecy:"In 2027 you will finally write a test. Just the one.", roast:"Treats “make it pop” as a technical spec." };
+const DEMO = { name:"", prompts:3412, please:412, topics:["Regex I'll never understand","Rewriting angry emails","Christmas gift panic","Naming variables","Why is this undefined"], topPct:0.3, genre:"2am Debugging (Acoustic)", word:"actually", rush:"11pm–1am", repeat:"make it shorter", repeatCount:89, chaos:"Asked for a cover letter written as if by a Victorian ghost who really wants the job.", type:"YSPN", stars:4, review:"Lovely energy. Never once said what the error message was.", prophecy:"In 2027 you will finally write a test. Just the one.", roast:"Treats “make it pop” as a technical spec." };
 
 landing();
 if (new URLSearchParams(location.search).has("demo")) start(normalise(DEMO));
